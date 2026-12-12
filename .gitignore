@@ -1,0 +1,5 @@
+# Pairing code and private key. Never commit this.
+.data/
+
+node_modules/
+.claude/

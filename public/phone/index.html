@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#11181c">
+  <title>PC remote</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+  <main id="start">
+    <h1>PC remote</h1>
+    <p>Hold your phone flat in one hand, with its top edge pointing at your main PC screen.</p>
+    <button id="start-btn" type="button">Start</button>
+    <p id="start-error" role="alert" hidden></p>
+  </main>
+
+  <main id="remote" hidden>
+    <p id="status" role="status"></p>
+
+    <!-- Out of the thumb's way: things you rarely need -->
+    <div class="rare">
+      <button type="button" data-key="pause">Pause</button>
+      <button type="button" data-key="home">Start menu</button>
+      <button type="button" data-key="minus">Slower</button>
+      <button type="button" data-key="plus">Faster</button>
+      <button type="button" id="hand-btn"></button>
+    </div>
+
+    <!-- Takes the place of the row above while the keyboard is open -->
+    <div class="keys">
+      <button type="button" data-key="escape">Esc</button>
+      <button type="button" data-key="tab">Tab</button>
+      <button type="button" data-key="left" aria-label="Left arrow key">←</button>
+      <button type="button" data-key="right" aria-label="Right arrow key">→</button>
+    </div>
+
+    <button type="button" id="pad">
+      <strong id="pad-title">Click</strong>
+      <span id="pad-help"></span>
+    </button>
+
+    <div class="bottom">
+      <button type="button" class="center" id="center-btn" aria-label="Re-center">Re-center<small id="center-help">Slide ↔ zoom, ↑ keyboard</small></button>
+      <button type="button" id="right-btn" aria-label="Right-click">Right-click<small>↑ Windows<br>← Back</small></button>
+
+      <!-- Shown while one of the two is held or slid -->
+      <div class="hints" id="center-hints" hidden>
+        <p data-way="sideways"><b>←</b><span id="slide-zoom">Zoom</span><b>→</b></p>
+        <p data-way="up"><b>↑</b>Keyboard</p>
+        <p data-way="down"><b>↓</b>Hide keyboard</p>
+      </div>
+      <div class="hints" id="right-hints" hidden>
+        <p data-way="left"><b>←</b>Back</p>
+        <p data-way="up"><b>↑</b>Switch window</p>
+      </div>
+    </div>
+
+    <button type="button" class="leave" data-key="home">Hold to leave the game</button>
+
+    <!-- Invisible. It only makes Android show its keyboard and receives the keys. -->
+    <textarea id="key-catcher" aria-label="Types on the PC" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" tabindex="-1"></textarea>
+  </main>
+
+  <script type="module" src="/phone.js"></script>
+</body>
+</html>

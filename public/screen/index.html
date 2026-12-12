@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion remote</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/screen.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+</head>
+<body data-view="home">
+  <canvas id="scene"></canvas>
+  <canvas id="paint"></canvas>
+
+  <section class="view home">
+    <h1>Your phone controls this PC. Want to play?</h1>
+    <div class="tiles">
+      <button type="button" data-go="tennis">
+        <svg viewBox="0 0 160 100" aria-hidden="true">
+          <rect width="160" height="100" fill="#3f9c74"/>
+          <path d="M0 78h160M80 78v22" stroke="#fff" stroke-width="3"/>
+          <g transform="rotate(32 70 50)">
+            <rect x="66" y="62" width="8" height="32" rx="4" fill="#24414f"/>
+            <ellipse cx="70" cy="38" rx="20" ry="26" fill="#ffffff55" stroke="#f2f6f7" stroke-width="5"/>
+            <path d="M60 17v42M70 13v50M80 17v42M51 30h38M50 40h40M53 50h34" stroke="#f2f6f7" stroke-width="1.3"/>
+          </g>
+          <circle cx="121" cy="32" r="9" fill="#e3ee4e"/>
+        </svg>
+        <span>Tennis</span>
+      </button>
+      <button type="button" data-go="lab">
+        <svg viewBox="0 0 160 100" aria-hidden="true">
+          <rect width="160" height="100" fill="#8fd0e4"/>
+          <path d="M18 74c22-40 38 14 58-18" fill="none" stroke="#0a7396" stroke-width="5" stroke-linecap="round"/>
+          <g transform="rotate(38 108 50)">
+            <rect x="88" y="8" width="40" height="84" rx="8" fill="#11181c"/>
+            <rect x="102" y="20" width="21" height="46" rx="5" fill="#2f8fb3"/>
+            <path d="M93 22h5v10h-5zM93 38h5v10h-5zM93 54h5v10h-5z" fill="#52666f"/>
+            <rect x="93" y="71" width="30" height="14" rx="4" fill="#0a7ba0"/>
+          </g>
+        </svg>
+        <span>Motion test</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="view lab">
+    <div class="bar">
+      <button type="button" data-go="home">Home</button>
+      <button type="button" id="clear-paint">Clear drawing</button>
+    </div>
+    <div class="readout">
+      <p>Last swing</p>
+      <strong id="swing-speed">–</strong>
+      <div class="meter"><i id="swing-bar"></i></div>
+      <p id="swing-best"></p>
+    </div>
+    <p class="hint">Hold the pad and move the phone to draw. Swing the phone to measure your speed.</p>
+  </section>
+
+  <section class="view tennis">
+    <div class="score" aria-live="polite">
+      <span>You</span><b id="score-you">0</b><i></i><b id="score-cpu">0</b><span>Computer</span>
+    </div>
+    <p id="call" role="status"></p>
+    <div id="tennis-menu" class="panel">
+      <h2 id="tennis-title">Tennis</h2>
+      <p id="tennis-text"></p>
+      <div class="bar">
+        <button type="button" id="tennis-play" class="primary">Play</button>
+        <button type="button" data-go="home">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <footer><span id="phone-state">Phone not connected</span></footer>
+
+  <section id="calibrate" class="overlay" hidden>
+    <h2>Point your phone at the middle of your main screen and tap the big pad</h2>
+    <p>It then moves your real mouse cursor, in every app. You can close this page and keep using it.<br>If the cursor wanders later, aim at the middle again and tap Re-center.</p>
+  </section>
+
+  <section id="pair" class="overlay">
+    <div class="pair-card">
+      <div id="qr" role="img" aria-label="Code to open the remote on your phone"></div>
+      <div>
+        <h2 id="pair-title">Scan this with your phone</h2>
+        <ol>
+          <li>Connect the phone to the same router as this PC.</li>
+          <li>Scan the code and open the link in Chrome.</li>
+          <li>Chrome will say the connection isn’t private, because this PC made its own certificate. Tap <b>Advanced</b>, then <b>Proceed</b>.</li>
+          <li>Tap <b>Start</b>.</li>
+        </ol>
+        <p id="pair-url"></p>
+        <div id="pair-other" hidden>
+          <p>This PC is on more than one network. If the phone can’t open the link, try another address:</p>
+          <div class="bar"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
