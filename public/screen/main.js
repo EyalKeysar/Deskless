@@ -233,7 +233,7 @@ for (const create of GAMES) {
   addEventListener('resize', fit);
   fit();
 }
-$('.tiles').classList.toggle('many', $('.tiles').children.length > 3);
+$('.tiles').classList.toggle('many', $('.tiles').children.length > 2);
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {

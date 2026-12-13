@@ -70,6 +70,12 @@ and a motion test that shows how the phone is being held.
 
 <img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
 
+In **City Wings** you hold the phone like a small toy plane and fly around a city, just for fun. Tilt it to turn,
+tip it to climb or dive, and hold the big pad to go faster. There is nothing to lose: buildings are bouncy. There are
+bridges to fly under, golden rings, 14 things to find, and day, sunset and night to fly in.
+
+<img src="docs/city-wings.jpg" width="640" alt="City Wings: a red toy plane with a duck at the controls flies over the city">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -77,6 +83,8 @@ and a motion test that shows how the phone is being held.
 - `certificate.js` makes the certificate for the phone page
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
 - `public/phone` is the remote, `public/screen` is the PC page with tennis and the motion test
+- `public/screen/games.js` is where more games plug in
+- `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top
