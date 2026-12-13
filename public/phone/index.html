@@ -12,8 +12,23 @@
   <main id="start">
     <h1>PC remote</h1>
     <p>Hold your phone flat in one hand, with its top edge pointing at your main PC screen.</p>
+    <p class="iphone-only">Turn on Portrait Orientation Lock in Control Center first, or the buttons will turn as you point.</p>
     <button id="start-btn" type="button">Start</button>
     <p id="start-error" role="alert" hidden></p>
+  </main>
+
+  <!-- Shown when an iPhone opens the page but blocks the live connection -->
+  <main id="trust" hidden>
+    <h1>One-time iPhone setup</h1>
+    <p>iPhones only connect to your PC once you trust its certificate.</p>
+    <ol>
+      <li><a id="cert-link" href="/pc-remote.cer">Download the certificate</a>, then tap <b>Allow</b>.</li>
+      <li>Open the Settings app, tap <b>Profile Downloaded</b>, then <b>Install</b>.</li>
+      <li>In Settings, go to <b>General &gt; About &gt; Certificate Trust Settings</b> and turn on <b>PC remote</b>.</li>
+      <li>Come back to this page and try again.</li>
+    </ol>
+    <button id="retry-btn" type="button">Try again</button>
+    <p class="small">It only works for this remote. To undo it, remove PC remote in Settings under General &gt; VPN &amp; Device Management.</p>
   </main>
 
   <main id="remote" hidden>

@@ -7,9 +7,13 @@ const $ = (sel) => document.querySelector(sel);
 const token = location.hash.slice(1);
 const sid = Math.random().toString(36).slice(2); // new after every page load, so the PC knows to center again
 const HOLD_MS = 600;
+const CONNECT_MS = 6000;
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPads say they are Macs
+document.body.classList.toggle('iphone', iphone);
 
 let ws = null;
 let started = false;
+let connectedOnce = false;
 let stopped = false;      // another phone took over, or the link is wrong
 let state = null;         // what the PC says the remote is doing
 let noticeTimer = 0;
@@ -55,7 +59,12 @@ function connect() {
   setStatus('Connecting…');
   const sock = new WebSocket(`wss://${location.host}/`);
   ws = sock;
-  sock.onopen = () => sock.send(JSON.stringify({ t: 'hello', token, sid }));
+  const giveUp = setTimeout(() => sock.close(), CONNECT_MS);
+  sock.onopen = () => {
+    clearTimeout(giveUp);
+    connectedOnce = true;
+    sock.send(JSON.stringify({ t: 'hello', token, sid }));
+  };
   sock.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.t === 'state') showState(msg);
@@ -65,6 +74,7 @@ function connect() {
     }
   };
   sock.onclose = (e) => {
+    clearTimeout(giveUp);
     ws = null;
     closeKeyboard();
     if (e.code === 4002) {
@@ -76,9 +86,21 @@ function connect() {
     } else {
       setStatus('Lost the PC. Trying again…', 'bad');
       setTimeout(connect, 1000);
+      if (iphone && !connectedOnce) explainTrust();
     }
   };
 }
+
+// An iPhone that still loads files from the PC, but can't open the live
+// connection, doesn't trust the certificate yet.
+async function explainTrust() {
+  const reachable = await fetch('/phone.css', { cache: 'no-store' }).then((res) => res.ok, () => false);
+  if (!reachable || connectedOnce || stopped) return;
+  stopped = true;
+  $('#remote').hidden = true;
+  $('#trust').hidden = false;
+}
+$('#retry-btn').addEventListener('click', () => location.reload());
 
 function send(msg) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
@@ -115,8 +137,7 @@ function startMotion() {
   window.addEventListener('deviceorientation', onOrientation);
   setTimeout(() => {
     if (gotMotion || stopped) return;
-    setStatus(/iPhone|iPad/.test(navigator.userAgent)
-      ? 'No motion data. Close this tab, open the link again and tap Allow when asked about motion.'
+    setStatus(iphone ? 'No motion data. Open this page in Safari.'
       : 'No motion data. Open this in Chrome, and check Settings > Site settings > Motion sensors is allowed.', 'bad');
   }, 2500);
 }
@@ -372,19 +393,17 @@ function fail(text) {
 
 $('#start-btn').addEventListener('click', async () => {
   if (!token) return fail('This link is missing its pairing code. Scan the code on your PC again.');
-  if (!window.isSecureContext || !('DeviceOrientationEvent' in window)) return fail('This browser won’t share motion data. Open the link in Chrome.');
-  // iOS only shares motion after asking, and only from a tap: this must be the first await.
-  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-    let answer = 'denied';
-    try { answer = await DeviceOrientationEvent.requestPermission(); } catch { /* not from a tap */ }
-    if (answer !== 'granted') {
-      return fail('Motion access was refused. Close this tab completely, open the link again and tap Allow. In Safari you can also check Settings > Apps > Safari > Motion & Orientation Access.');
-    }
+  if (!window.isSecureContext || !('DeviceOrientationEvent' in window)) return fail(`This browser won’t share motion data. Open the link in ${iphone ? 'Safari' : 'Chrome'}.`);
+  unlockSound();
+  // iPhones ask the person, and only straight after a tap. Android has nothing to ask.
+  if (DeviceOrientationEvent.requestPermission) {
+    const answer = await DeviceOrientationEvent.requestPermission().catch(() => 'failed');
+    if (started) return; // tapped twice
+    if (answer !== 'granted') return fail('The remote needs motion access to point. Close Safari completely, open this page again, tap Start and then Allow.');
   }
   started = true;
   $('#start').hidden = true;
   $('#remote').hidden = false;
-  unlockSound();
   goFullscreen();
   keepAwake();
   connect();

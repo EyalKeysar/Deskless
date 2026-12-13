@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import QRCode from 'qrcode';
-import selfsigned from 'selfsigned';
+import { makeCertificate, stillGood } from './certificate.js';
 import { RemoteControl } from './remote-control.js';
 import { windowsInput } from './windows-input.js';
 
@@ -25,12 +25,13 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, '.data'));
 // A PC can be on several networks at once. Adapters with a made-up hardware
 // address (USB tethering, virtual machines) go last: the router is the better guess.
 function lanAddresses() {
-  if (process.env.HOST_IP) return [process.env.HOST_IP];
+  if (process.env.HOST_IP) return { ips: [process.env.HOST_IP], routerIps: [process.env.HOST_IP] };
+  const found = Object.values(os.networkInterfaces()).flat()
+    .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'));
   const madeUp = (a) => parseInt(a.mac, 16) & 2;
-  return Object.values(os.networkInterfaces()).flat()
-    .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))
-    .sort((a, b) => madeUp(a) - madeUp(b))
-    .map((a) => a.address);
+  const list = (keep) => found.filter(keep).map((a) => a.address);
+  const routerIps = list((a) => !madeUp(a));
+  return { routerIps, ips: [...routerIps, ...list(madeUp)] };
 }
 
 function readData(name) {
@@ -42,25 +43,12 @@ function writeData(name, value) {
 }
 
 // Kept on disk so the phone only has to accept the certificate once and a
-// bookmarked remote keeps working. Remade when the PC gets a new address.
+// bookmarked remote keeps working. Remade when the PC joins another network.
 async function loadIdentity(ips) {
   const saved = readData('identity.json');
-  const known = saved.ips ?? [];
-  if (saved.expires > Date.now() + 864e5 && ips.every((ip) => known.includes(ip))) return saved;
-
-  const expires = Date.now() + 365 * 864e5;
-  const pems = await selfsigned.generate([{ name: 'commonName', value: 'Phone motion remote' }], {
-    keySize: 2048,
-    algorithm: 'sha256',
-    notAfterDate: new Date(expires),
-    extensions: [
-      { name: 'basicConstraints', cA: false },
-      { name: 'extKeyUsage', serverAuth: true },
-      { name: 'subjectAltName', altNames: [{ type: 2, value: 'localhost' }, ...ips.map((ip) => ({ type: 7, ip }))] },
-    ],
-  });
+  if (stillGood(saved, ips)) return saved;
   const token = saved.token || crypto.randomBytes(16).toString('hex');
-  const identity = { ips, token, expires, key: pems.private, cert: pems.cert };
+  const identity = { token, ...await makeCertificate(ips) };
   writeData('identity.json', identity);
   return identity;
 }
@@ -93,9 +81,10 @@ function serveStatic(mounts) {
 
 // --- Main -------------------------------------------------------------------
 
-const ips = lanAddresses();
+const { ips, routerIps } = lanAddresses();
 if (!ips.length) { console.error('This PC is not connected to a network, so a phone cannot reach it.'); process.exit(1); }
-const identity = await loadIdentity(ips);
+// Tethering gets a new address every time, which must not undo an iPhone's setup.
+const identity = await loadIdentity(routerIps.length ? routerIps : ips);
 const links = await Promise.all(ips.map(async (ip) => {
   const url = `https://${ip}:${PHONE_PORT}/#${identity.token}`;
   return { ip, url, qr: await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) };
@@ -108,10 +97,15 @@ const screenServer = http.createServer(serveStatic({
   '/shared/': pub('shared'),
   '/': pub('screen'),
 }));
-const phoneServer = https.createServer({ key: identity.key, cert: identity.cert }, serveStatic({
+const phonePage = serveStatic({
   '/shared/': pub('shared'),
   '/': pub('phone'),
-}));
+});
+const signer = new crypto.X509Certificate(identity.signer).raw;
+const phoneServer = https.createServer({ key: identity.key, cert: identity.cert }, (req, res) => {
+  if (req.url !== '/pc-remote.cer') { phonePage(req, res); return; }
+  res.writeHead(200, { 'content-type': 'application/x-x509-ca-cert', 'cache-control': 'no-store' }).end(signer); // an iPhone offers to install this
+});
 
 const screens = new Set();
 let phone = null;      // only one remote at a time; a newer one takes over
