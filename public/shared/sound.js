@@ -46,6 +46,29 @@ const SOUNDS = {
   lose: () => [392, 311].forEach((f, i) => tone({ from: f, time: 0.25, gain: 0.14, delay: i * 0.13 })),
 };
 
+// Skipping Stones. Each bounce sounds a little higher than the last.
+for (let i = 1; i <= 8; i++) {
+  SOUNDS[`lake-skip${i}`] = () => {
+    noise({ time: 0.13, gain: 0.5 - i * 0.03, freq: 1300 + i * 190 });
+    tone({ from: 300 + i * 55, to: 620 + i * 90, time: 0.09, gain: 0.16 });
+  };
+}
+Object.assign(SOUNDS, {
+  'lake-ready': () => { tone({ from: 587, time: 0.12, gain: 0.12 }); tone({ from: 880, time: 0.2, gain: 0.12, delay: 0.08 }); },
+  'lake-unready': () => tone({ from: 330, to: 247, time: 0.2, gain: 0.1 }),
+  'lake-tense': () => [0, 0.3, 0.6].forEach((delay) => tone({ from: 98, to: 62, time: 0.16, gain: 0.32, delay })),
+  'lake-sink': () => { tone({ from: 420, to: 130, time: 0.3, gain: 0.2 }); tone({ from: 260, to: 520, time: 0.1, gain: 0.08, delay: 0.3 }); },
+  'lake-plop': () => { noise({ time: 0.4, gain: 0.7, freq: 500 }); tone({ from: 260, to: 55, time: 0.4, gain: 0.45 }); tone({ from: 180, to: 430, time: 0.12, gain: 0.14, delay: 0.36 }); },
+  'lake-reeds': () => noise({ time: 0.5, gain: 0.35, freq: 3200 }),
+  'lake-lily': () => tone({ from: 240, to: 760, time: 0.2, gain: 0.25, type: 'triangle' }),
+  'lake-bell': () => [1, 2.4, 3.9].forEach((part, i) => tone({ from: 784 * part, time: 1.4 / part, gain: 0.2 / (i + 1) })),
+  'lake-lantern': () => [659, 988].forEach((from, i) => tone({ from, time: 0.5, gain: 0.12, delay: i * 0.07, type: 'triangle' })),
+  'lake-rock': () => { noise({ time: 0.07, gain: 0.9, freq: 2600 }); tone({ from: 900, to: 380, time: 0.07, gain: 0.3, type: 'square' }); },
+  'lake-quack': () => [0, 0.17].forEach((delay) => tone({ from: 430, to: 250, time: 0.13, gain: 0.1, type: 'sawtooth', delay })),
+  'lake-bird': () => [0, 0.14, 0.42].forEach((delay, i) => tone({ from: 2300 + i * 220, to: 3100 - i * 260, time: 0.1, gain: 0.018, delay })),
+  'lake-cricket': () => [0, 0.06, 0.12, 0.42, 0.48, 0.54].forEach((delay) => tone({ from: 4300, time: 0.04, gain: 0.014, delay })),
+});
+
 export function play(name) {
   if (ctx?.state === 'running') SOUNDS[name]?.();
 }
