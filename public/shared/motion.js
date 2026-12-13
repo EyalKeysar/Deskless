@@ -53,14 +53,21 @@ class Smoother {
   }
 }
 
+// After slowing down, the cursor is no longer where the phone points. Quick
+// movements make up for that a little at a time, too little to notice.
+const CATCH_UP = 0.2;        // degrees made up per degree turned
+const CATCH_UP_SPEED = 0.25; // screens per second. Slower than this may be a shaking hand
+
 // Pointer position: x and y run from 0 to 1 across the screen, and go beyond
 // that when the phone points past an edge.
 export class Aim {
   constructor(spread = 18) {
     this.spread = spread; // degrees from screen center to its left or right edge
+    this.slow = 1;        // below 1 the pointer moves by only this part of the phone's turn
     this.aspect = 16 / 9;
     this.q = null;
-    this.ref = null;
+    this.ref = null;      // the center, and how far slowing down has moved it
+    this.seen = null;     // the phone's last heading and pitch
     this.x = this.y = 0.5;
     this.roll = 0;
     this.fx = new Smoother();
@@ -73,7 +80,7 @@ export class Aim {
   center() {
     if (!this.q) return false;
     const { heading, pitch } = aimAngles(this.q);
-    this.ref = { heading, pitch };
+    this.ref = { heading, pitch, slipRight: 0, slipUp: 0 };
     this.fx.reset();
     this.fy.reset();
     this.x = this.y = 0.5;
@@ -84,8 +91,11 @@ export class Aim {
     this.q = q;
     const dt = clamp((ms - this.last) / 1000, 0.001, 0.1);
     this.last = ms;
-    if (!this.ref) return;
     const { heading, pitch, roll } = aimAngles(q);
+    const before = this.seen ?? { heading, pitch };
+    this.seen = { heading, pitch };
+    if (!this.ref) return;
+    this.slip(wrap(heading - before.heading) / DEG, (pitch - before.pitch) / DEG);
     this.right = wrap(heading - this.ref.heading) / DEG; // degrees from the center
     this.up = (pitch - this.ref.pitch) / DEG;
     const spot = this.spotAt(this.right, this.up);
@@ -109,7 +119,25 @@ export class Aim {
 
   // Moves the center by some degrees.
   shiftCenter(right, up) {
-    this.ref = { heading: this.ref.heading + right * DEG, pitch: this.ref.pitch + up * DEG };
+    this.ref = { ...this.ref, heading: this.ref.heading + right * DEG, pitch: this.ref.pitch + up * DEG };
+  }
+
+  // While slowed down, the center follows the phone most of the way. Takes how
+  // far the phone just turned, in degrees.
+  slip(right, up) {
+    const { slipRight, slipUp } = this.ref;
+    let by;
+    if (this.slow < 1) {
+      by = { right: right * (1 - this.slow), up: up * (1 - this.slow) };
+    } else {
+      const left = Math.hypot(slipRight, slipUp);
+      if (!left || Math.hypot(this.fx.speed, this.fy.speed) < CATCH_UP_SPEED) return;
+      const part = Math.min(1, CATCH_UP * Math.hypot(right, up) / left);
+      by = { right: -slipRight * part, up: -slipUp * part };
+    }
+    this.shiftCenter(by.right, by.up);
+    this.ref.slipRight += by.right;
+    this.ref.slipUp += by.up;
   }
 
   // Phone orientation for the 3D scene (x right, y up, z toward the viewer).

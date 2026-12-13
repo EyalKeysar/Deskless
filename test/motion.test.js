@@ -71,3 +71,35 @@ test('harder swings are stronger; slow aiming and twisting are not swings', () =
   assert.equal(sweep(new SwingDetector(), { degrees: 40, ms: 600, make }).length, 0);
   assert.equal(sweep(new SwingDetector(), { degrees: 150, ms: 250, make: (a) => pose({ twist: a }) }).length, 0);
 });
+
+test('slowed down, the pointer moves by part of the turn and never jumps', () => {
+  const aim = new Aim(18);
+  let ms = 0;
+  let angle = 0;
+  const turnTo = (to, speed = 60) => { // degrees, degrees per second
+    const jumps = [];
+    while (angle !== to) {
+      angle = to > angle ? Math.min(to, angle + speed * 0.016) : Math.max(to, angle - speed * 0.016);
+      const x = aim.x;
+      aim.update(pose({ right: angle }), ms += 16);
+      jumps.push(Math.abs(aim.x - x));
+    }
+    for (let i = 0; i < 60; i++) aim.update(pose({ right: angle }), ms += 16);
+    return Math.max(...jumps);
+  };
+  aim.update(pose({}), 0);
+  aim.center();
+
+  aim.slow = 0.2;
+  turnTo(10, 20);
+  near(aim.right, 2, 0.01);
+  aim.slow = 1;
+  const x = aim.x;
+  for (let i = 0; i < 60; i++) aim.update(pose({ right: 10 + (i % 2) * 0.05 }), ms += 16);
+  near(aim.x, x, 2e-3); // neither speeding up again nor a shaking hand moves it
+
+  assert.ok(turnTo(-10) < 0.06);
+  turnTo(10);
+  turnTo(0);
+  near(aim.x, 0.5, 2e-3); // normal movements have made up for it
+});

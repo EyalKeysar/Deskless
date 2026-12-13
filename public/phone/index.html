@@ -49,7 +49,7 @@
       <button type="button" data-key="right" aria-label="Right arrow key">→</button>
     </div>
 
-    <!-- Takes the place of the pad and the buttons below it. The phone still
+    <!-- Takes the place of the pad and everything below it. The phone still
          moves the cursor, so a new speed can be felt at once. -->
     <section id="settings" aria-label="Settings" hidden>
       <div role="group" aria-labelledby="speed-label">
@@ -70,10 +70,14 @@
       <button type="button" id="done-btn">Done</button>
     </section>
 
-    <button type="button" id="pad">
-      <strong id="pad-title">Click</strong>
-      <span id="pad-help"></span>
-    </button>
+    <div class="pad-row">
+      <button type="button" id="pad">
+        <strong id="pad-title">Click</strong>
+        <span id="pad-help"></span>
+      </button>
+      <!-- Pull it up or down to slow the pointer. It springs back when let go. -->
+      <div id="slow" aria-hidden="true"><i id="slow-knob"></i></div>
+    </div>
 
     <div class="bottom">
       <button type="button" class="center" id="center-btn" aria-label="Re-center">Re-center<small id="center-help">Slide ↔ zoom, ↑ keyboard</small></button>

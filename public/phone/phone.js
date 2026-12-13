@@ -33,6 +33,7 @@ function showState(next) {
   state = next;
   if (next.paused || next.playing) closeKeyboard();
   if (next.playing) showSettings(false);
+  if (next.paused) endSlow();
   if (swingMode !== next.playing) releaseAll();
   swingMode = next.playing;
   document.body.classList.toggle('swing', swingMode);
@@ -43,6 +44,7 @@ function showState(next) {
     : next.ref ? 'Hold to drag\nSlide ↕ to scroll\nSlide ↔ for arrow keys'
       : 'while pointing at the middle of your main screen';
 
+  if (slowTouch) return; // it shows the speed instead
   if (!next.ref) setStatus('Connected. Set the middle of the screen to begin.');
   else if (next.paused) setStatus('Paused. The PC ignores this phone.');
   else if (next.playing) setStatus('Playing', 'good');
@@ -166,6 +168,7 @@ function releaseAll() {
   pad.stopGlide();
   centerSlide.cancel();
   rightSlide.cancel();
+  endSlow();
   for (const btn of [...held.keys()]) release(btn);
 }
 
@@ -207,6 +210,48 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     pad.up(e.timeStamp, type !== 'pointerup');
     if (type === 'pointerup' && !typing) goFullscreen();
   });
+}
+
+// The small slider next to the pad. The further it's pulled, up or down, the slower
+// the pointer, for small targets. It works along with the pad, under another finger.
+const SLOW_PULL = 90;    // pixels from normal to the slowest
+const SLOW_SLACK = 6;    // pixels that do nothing yet
+const SLOWEST = 0.1;
+const slowEl = $('#slow');
+let slowTouch = null; // { id, y, speed }
+
+function pullSlow(y) {
+  const far = Math.max(-SLOW_PULL, Math.min(SLOW_PULL, y - slowTouch.y));
+  const pull = Math.max(0, Math.abs(far) - SLOW_SLACK) / (SLOW_PULL - SLOW_SLACK);
+  const speed = +(SLOWEST ** pull).toFixed(2); // equal pulls feel like equal changes
+  // The knob has less room than the thumb while the keyboard is open.
+  const room = (slowEl.clientHeight - $('#slow-knob').offsetHeight) / 2 - 4;
+  $('#slow-knob').style.transform = `translateY(${Math.round(far / SLOW_PULL * Math.min(SLOW_PULL, room))}px)`;
+  if (speed === slowTouch.speed) return;
+  slowTouch.speed = speed;
+  send({ t: 'slow', to: speed });
+  setStatus(`Pointer slowed to ${Math.round(speed * 100)}%`, 'good');
+}
+
+function endSlow() {
+  if (!slowTouch) return;
+  slowTouch = null;
+  slowEl.classList.remove('down');
+  $('#slow-knob').style.transform = '';
+  send({ t: 'slow', to: 1 });
+  if (ws && state) showState(state);
+}
+
+slowEl.addEventListener('pointerdown', (e) => {
+  if (slowTouch || swingMode || !state?.ref || state.paused) return;
+  slowTouch = { id: e.pointerId, y: e.clientY, speed: 1 };
+  slowEl.setPointerCapture(e.pointerId);
+  slowEl.classList.add('down');
+  navigator.vibrate?.(8);
+});
+slowEl.addEventListener('pointermove', (e) => { if (e.pointerId === slowTouch?.id) pullSlow(e.clientY); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  slowEl.addEventListener(type, (e) => { if (e.pointerId === slowTouch?.id) endSlow(); });
 }
 
 function tapKey(k) {

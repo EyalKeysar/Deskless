@@ -319,3 +319,35 @@ test('the speed can be changed while pointing, while paused and before centering
   assert.equal(remote.state.spread, 20);
   assert.ok(remote.state.paused);
 });
+
+test('the slider slows the cursor down until shortly after it is let go', () => {
+  const { remote, cursor, point, press, log, ready } = setup();
+  ready();
+  remote.onSlow(0.2);
+  point(4);
+  const slow = cursor.x - 960;
+  assert.ok(slow > 20 && slow < 70, `${slow}`);
+  remote.onSlow(1);
+  point(5, 0, 400);
+  assert.ok(cursor.x - 960 - slow < 25, 'still slow while the thumb moves to the pad');
+  remote.onTouch(true); press('a'); remote.onTouch(false);
+  assert.deepEqual(log, ['left down', 'left up']);
+  point(5, 0, 1000);
+  const from = cursor.x;
+  assert.ok(from - 960 - slow < 25, 'back to normal without a jump');
+  point(9);
+  assert.ok(cursor.x - from > 180, `${cursor.x - from}`);
+});
+
+test('the slider does nothing while paused, and the speed never gets stuck', () => {
+  const { remote, press, ready } = setup();
+  remote.onSlow(0.2);
+  assert.equal(remote.aim.slow, 1);
+  ready();
+  remote.onSlow(0);
+  assert.equal(remote.aim.slow, 0.1);
+  press('pause');
+  assert.equal(remote.aim.slow, 1);
+  remote.onSlow(0.2);
+  assert.equal(remote.aim.slow, 1);
+});

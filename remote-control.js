@@ -18,6 +18,8 @@ const REPEAT_EVERY = { left: 130, right: 130, backspace: 60 };
 const MAX_ZOOM = 6;
 const BARELY_ZOOMED = 1.12; // letting go below this means no zoom
 const ZOOM_TIME = 70;      // ms, how quickly the picture settles at a new zoom
+const SLOWEST = 0.1;       // part of the normal pointer speed
+const SLOW_AFTER = 1000;   // ms the pointer stays slow after letting go, so the thumb can get to the pad
 const TYPING_STILL = 1500; // ms after a key press that the phone's shaking is ignored
 const MAX_DELETE = 500;
 const MAX_SCROLL = 2400;   // per message, 20 wheel notches
@@ -59,6 +61,8 @@ export class RemoteControl {
     this.steady = null;
     this.yielded = null;  // set while someone uses the real mouse
     this.push = null;     // set while the cursor is pushed against an outer edge
+    this.aim.slow = 1;
+    this.slowUntil = Infinity;
     this.last = this.now();
   }
 
@@ -195,6 +199,11 @@ export class RemoteControl {
   onMotion(q, ms) {
     const main = this.input.mainScreen();
     this.aim.aspect = main.w / main.h;
+    if (this.now() >= this.slowUntil) {
+      this.aim.slow = 1;
+      this.slowUntil = Infinity;
+      this.onState(); // the center has moved
+    }
     this.aim.update(q, ms);
     if (!this.active) return;
 
@@ -236,7 +245,7 @@ export class RemoteControl {
 
     // Tapping the phone shakes it, so hold the cursor still around a press.
     if (this.steady) {
-      const shaken = distance(target, this.steady.target) > STEADY * main.w;
+      const shaken = distance(target, this.steady.target) > STEADY * main.w * this.aim.slow;
       if ((!shaken || this.steady.firm) && now < this.steady.until) return;
       this.steady = null;
       this.glideFrom(pos);
@@ -265,6 +274,15 @@ export class RemoteControl {
   setSpread(spread) {
     this.aim.spread = clamp(spread, 8, 34);
     this.onState();
+  }
+
+  // Slows the pointer down for small targets. 1 is back to normal.
+  onSlow(speed) {
+    if (!this.active) return;
+    if (speed < 1) {
+      this.aim.slow = Math.max(speed, SLOWEST);
+      this.slowUntil = Infinity;
+    } else if (this.aim.slow < 1) this.slowUntil = this.now() + SLOW_AFTER;
   }
 
   // --- Typing ---------------------------------------------------------------
