@@ -16,7 +16,6 @@ let started = false;
 let connectedOnce = false;
 let stopped = false;      // another phone took over, or the link is wrong
 let state = null;         // what the PC says the remote is doing
-let noticeTimer = 0;
 let swingMode = false;
 
 // --- Connection -------------------------------------------------------------
@@ -30,10 +29,10 @@ function showState(next) {
   // A tick for every whole step of zoom, so it can be felt without looking.
   if (state && Math.floor(state.zoom) !== Math.floor(next.zoom)) navigator.vibrate?.(8);
   $('#slide-zoom').textContent = next.zoom > 1 ? `${next.zoom.toFixed(1)}×` : 'Zoom';
-  const notice = !state ? '' : state.spread !== next.spread ? `Pointer speed ${Math.round(1800 / next.spread)}%`
-    : '';
+  $('#speed').textContent = `${Math.round(1800 / next.spread)}%`;
   state = next;
   if (next.paused || next.playing) closeKeyboard();
+  if (next.playing) showSettings(false);
   if (swingMode !== next.playing) releaseAll();
   swingMode = next.playing;
   document.body.classList.toggle('swing', swingMode);
@@ -44,11 +43,7 @@ function showState(next) {
     : next.ref ? 'Hold to drag\nSlide ↕ to scroll\nSlide ↔ for arrow keys'
       : 'while pointing at the middle of your main screen';
 
-  clearTimeout(noticeTimer);
-  if (notice) {
-    setStatus(notice);
-    noticeTimer = setTimeout(() => ws && showState(state), 1500);
-  } else if (!next.ref) setStatus('Connected. Set the middle of the screen to begin.');
+  if (!next.ref) setStatus('Connected. Set the middle of the screen to begin.');
   else if (next.paused) setStatus('Paused. The PC ignores this phone.');
   else if (next.playing) setStatus('Playing', 'good');
   else setStatus(next.zoom > 1 ? `Controlling your PC, zoomed ${next.zoom.toFixed(1)}×` : 'Controlling your PC', 'good');
@@ -272,13 +267,27 @@ function onTap(btn, run) {
   btn.addEventListener('click', (e) => { if (e.detail === 0) run(); });
 }
 
+// --- Settings ---------------------------------------------------------------
+
+function showSettings(on) {
+  if (on === !$('#settings').hidden) return;
+  releaseAll();
+  $('#settings').hidden = !on;
+  $('#settings-btn').setAttribute('aria-expanded', on);
+  document.body.classList.toggle('in-settings', on);
+}
+onTap($('#settings-btn'), () => showSettings($('#settings').hidden));
+onTap($('#done-btn'), () => showSettings(false));
+
 // Mirrors the layout for the other thumb, and remembers it.
 function setHand(left) {
   document.body.classList.toggle('left-hand', left);
-  $('#hand-btn').textContent = left ? 'Right hand' : 'Left hand';
+  $('#left-thumb-btn').setAttribute('aria-pressed', left);
+  $('#right-thumb-btn').setAttribute('aria-pressed', !left);
   try { localStorage.setItem('left-hand', left ? '1' : ''); } catch { /* private browsing */ }
 }
-onTap($('#hand-btn'), () => setHand(!document.body.classList.contains('left-hand')));
+onTap($('#left-thumb-btn'), () => setHand(true));
+onTap($('#right-thumb-btn'), () => setHand(false));
 let leftHand = '';
 try { leftHand = localStorage.getItem('left-hand'); } catch { /* private browsing */ }
 setHand(!!leftHand);

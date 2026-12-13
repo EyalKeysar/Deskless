@@ -42,8 +42,7 @@ has only been tested with a simulated one so far.
 | Tap Right-click | Right-click |
 | Slide from Right-click | Up to show all open windows, left to go back (in browsers and folders). Slide back to the button before letting go to cancel |
 | Pause | The PC ignores the phone until you tap Resume |
-| Slower / Faster | Pointer speed |
-| Left hand / Right hand | Mirror the layout for your other thumb |
+| Settings | Change the pointer speed, or mirror the buttons for your other thumb. You can keep pointing while it's open, to try the speed |
 
 Pointing gets finer as you zoom in, and pushing an edge slides the view. With the keyboard open,
 every key goes straight to the PC, and the pad and buttons keep working above it.

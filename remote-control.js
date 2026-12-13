@@ -316,6 +316,9 @@ export class RemoteControl {
       this.onState();
       return;
     }
+    // The speed is a setting, so it can also be changed while paused or before centering.
+    if (key === 'plus') this.setSpread(this.aim.spread - 2);
+    if (key === 'minus') this.setSpread(this.aim.spread + 2);
     if (this.paused || this.playing) return;
     if (['enter', 'tab', 'escape'].includes(key)) { this.typedAt = this.now(); this.input.tap(key); }
     if (key in REPEAT_EVERY) this.startRepeat(key);
@@ -328,8 +331,6 @@ export class RemoteControl {
     if (key === 'a') this.hold('left');
     if (key === 'b') this.hold('right');
     if (key === 'home') this.input.tap('windows');
-    if (key === 'plus') this.setSpread(this.aim.spread - 2);
-    if (key === 'minus') this.setSpread(this.aim.spread + 2);
   }
 
   hold(name) {

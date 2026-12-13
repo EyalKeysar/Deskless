@@ -70,7 +70,7 @@ body:not(.iphone) .iphone-only { display: none; }
 #status.bad { color: var(--bad); }
 
 .rare { display: flex; gap: 8px; }
-.rare button { flex: 1; min-width: 0; height: 50px; border-radius: 14px; padding: 0 2px; font-size: 13px; line-height: 1.15; color: var(--muted); }
+.rare button { flex: 1; min-width: 0; height: 50px; border-radius: 14px; padding: 0 2px; font-size: 14px; line-height: 1.15; color: var(--muted); }
 
 #pad {
   flex: 1; min-height: 0; padding: 16px; border-radius: 30px;
@@ -113,8 +113,21 @@ body:not(.left-hand) #right-hints [data-way=left] {
 
 .left-hand .bottom { flex-direction: row-reverse; }
 
-.paused :is(#pad, .bottom, .rare button:not([data-key=pause], #hand-btn)) { opacity: 0.35; }
+.paused :is(#pad, .bottom, .rare button:not([data-key=pause], #settings-btn)) { opacity: 0.35; }
 .paused [data-key=pause] { background: var(--accent); color: var(--ink); }
+
+/* Settings. Everything sits low, in reach of the thumb. */
+.in-settings :is(#pad, .bottom) { display: none; }
+.in-settings #settings-btn { background: var(--accent); color: var(--ink); }
+#settings { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 28px; }
+#settings h2 { margin-bottom: 10px; font-size: 16px; font-weight: 600; color: var(--muted); }
+#settings button { height: 72px; font-size: 18px; }
+.choices { display: flex; align-items: center; gap: var(--gap); }
+.choices > * { flex: 1; text-align: center; }
+#settings .choices [data-key] { font-size: 32px; }
+.choices output { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.choices [aria-pressed=true] { background: #1d4d64; box-shadow: inset 0 0 0 3px var(--lit); }
+#settings #done-btn { height: var(--bottom); border-radius: 24px; background: var(--accent); box-shadow: none; font-size: 21px; }
 
 /* While swinging, a tight grip must not press anything. */
 .leave { display: none; height: 84px; border-radius: 24px; }

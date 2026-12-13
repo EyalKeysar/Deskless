@@ -38,9 +38,7 @@
     <div class="rare">
       <button type="button" data-key="pause">Pause</button>
       <button type="button" data-key="home">Start menu</button>
-      <button type="button" data-key="minus">Slower</button>
-      <button type="button" data-key="plus">Faster</button>
-      <button type="button" id="hand-btn"></button>
+      <button type="button" id="settings-btn" aria-expanded="false" aria-controls="settings">Settings</button>
     </div>
 
     <!-- Takes the place of the row above while the keyboard is open -->
@@ -50,6 +48,27 @@
       <button type="button" data-key="left" aria-label="Left arrow key">←</button>
       <button type="button" data-key="right" aria-label="Right arrow key">→</button>
     </div>
+
+    <!-- Takes the place of the pad and the buttons below it. The phone still
+         moves the cursor, so a new speed can be felt at once. -->
+    <section id="settings" aria-label="Settings" hidden>
+      <div role="group" aria-labelledby="speed-label">
+        <h2 id="speed-label">Pointer speed</h2>
+        <div class="choices">
+          <button type="button" data-key="minus" aria-label="Slower">−</button>
+          <output id="speed"></output>
+          <button type="button" data-key="plus" aria-label="Faster">+</button>
+        </div>
+      </div>
+      <div role="group" aria-labelledby="hand-label">
+        <h2 id="hand-label">Buttons for</h2>
+        <div class="choices">
+          <button type="button" id="left-thumb-btn">Left hand</button>
+          <button type="button" id="right-thumb-btn">Right hand</button>
+        </div>
+      </div>
+      <button type="button" id="done-btn">Done</button>
+    </section>
 
     <button type="button" id="pad">
       <strong id="pad-title">Click</strong>

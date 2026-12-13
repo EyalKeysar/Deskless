@@ -306,3 +306,16 @@ test('sliding from a bottom button never lets the cursor wander', () => {
   point(4, 3, 1500);
   assert.notDeepEqual(cursor, { x: 960, y: 540 });
 });
+
+test('the speed can be changed while pointing, while paused and before centering', () => {
+  const { remote, press, ready } = setup();
+  press('plus');
+  assert.equal(remote.state.spread, 16);
+  ready();
+  press('minus');
+  assert.equal(remote.state.spread, 18);
+  press('pause');
+  press('minus');
+  assert.equal(remote.state.spread, 20);
+  assert.ok(remote.state.paused);
+});
