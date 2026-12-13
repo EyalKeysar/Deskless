@@ -2,9 +2,9 @@
 
 Use an Android phone, in one hand, to move the real Windows cursor, in every app.
 
-| Point and click | Slide to zoom | Hold for shortcuts | Type |
+| Click | Zoom | Shortcuts | Type |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/remote.png" width="200" alt="The remote: a big Click pad, with Re-center and Right-click below it"> | <img src="docs/zoom.png" width="200" alt="Sliding sideways from Re-center, zoomed to 3 times"> | <img src="docs/right.png" width="200" alt="Holding Right-click shows Switch window above it and Back to its left"> | <img src="docs/typing.png" width="200" alt="The remote made smaller, above the phone's keyboard"> |
+| <img src="docs/remote.png" width="170" alt="The remote: a big Click pad, with Re-center and Right-click below it"> | <img src="docs/zoom.png" width="170" alt="Sliding sideways from Re-center, zoomed to 3 times"> | <img src="docs/right.png" width="170" alt="Holding Right-click shows Switch window above it and Back to its left"> | <img src="docs/typing.png" width="170" alt="The remote made smaller, above the phone's keyboard"> |
 
 ## Set up
 
