@@ -70,6 +70,13 @@ and a motion test that shows how the phone is being held.
 
 <img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
 
+In **Safe Hands** you twist the phone like the dial of a safe. The right numbers can't be seen: the
+phone clicks and buzzes when you reach one. Hold still there, then twist the other way, and freeze when
+the guard's light comes by. iPhones can't buzz, so there you go by the sound. If you can't hear or feel
+the clicks, turn on **Show clicks on the screen**.
+
+<img src="docs/safe-hands.jpg" width="640" alt="Safe Hands: the guard's light slides over the dial of a safe">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -77,6 +84,9 @@ and a motion test that shows how the phone is being held.
 - `certificate.js` makes the certificate for the phone page
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
 - `public/phone` is the remote, `public/screen` is the PC page with tennis and the motion test
+- `public/screen/games.js` is where more games plug in
+- `public/screen/safe-hands.js` has the rules of Safe Hands, `safe-hands-view.js` the drawing and
+  `safe-hands-page.js` the menus, text and sounds
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top
