@@ -65,8 +65,18 @@ on private networks in Windows Firewall.
 
 ## On the PC page
 
-Besides the code to scan, http://localhost:7780 has a tennis game you play by swinging the phone,
-and a motion test that shows how the phone is being held.
+Besides the code to scan, http://localhost:7780 has two games and a motion test.
+
+**Tennis** is played by swinging the phone.
+
+**Live Wire** needs a steady hand: guide the tip of a rod along a path between electric walls, and
+reach the goal before the fuse burns down. There are five courses, with moving balls, turning bars
+and gates that open and close. Put the tip on START to begin, and again after every zap. If it's
+too hard, change the pointer speed in Settings on the phone. It also works with a normal mouse.
+
+<img src="docs/live-wire.png" width="640" alt="Live Wire: a blue tip on its way through a winding path with glowing walls, gates and a turning bar">
+
+The **motion test** shows how the phone is being held.
 
 <img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
 
@@ -76,7 +86,9 @@ and a motion test that shows how the phone is being held.
 - `remote-control.js` decides where the cursor goes, what buttons do, zoom and typing
 - `certificate.js` makes the certificate for the phone page
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
-- `public/phone` is the remote, `public/screen` is the PC page with tennis and the motion test
+- `public/phone` is the remote, `public/screen` is the PC page with the games and the motion test
+- `public/screen/live-wire.js` has the rules of Live Wire, `live-wire-courses.js` the courses and
+  `live-wire-view.js` the drawing
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top
