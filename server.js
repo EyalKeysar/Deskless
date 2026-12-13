@@ -193,13 +193,13 @@ phoneWss.on('connection', (ws) => {
     }
   });
   ws.on('error', () => {});
-  ws.on('close', () => {
+  ws.on('close', (code, reason) => {
     clearTimeout(helloTimer);
     if (ws !== phone) return;
     phone = null;
     control.letGo();
     toScreens({ t: 'phone', on: false });
-    console.log('Phone disconnected');
+    console.log(`Phone disconnected (code ${code}${reason?.length ? `, ${reason}` : ''}${ws.alive ? '' : ', missed ping'})`);
   });
 });
 

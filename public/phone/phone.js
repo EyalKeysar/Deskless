@@ -115,7 +115,9 @@ function startMotion() {
   window.addEventListener('deviceorientation', onOrientation);
   setTimeout(() => {
     if (gotMotion || stopped) return;
-    setStatus('No motion data. Open this in Chrome, and check Settings > Site settings > Motion sensors is allowed.', 'bad');
+    setStatus(/iPhone|iPad/.test(navigator.userAgent)
+      ? 'No motion data. Close this tab, open the link again and tap Allow when asked about motion.'
+      : 'No motion data. Open this in Chrome, and check Settings > Site settings > Motion sensors is allowed.', 'bad');
   }, 2500);
 }
 
@@ -368,9 +370,17 @@ function fail(text) {
   $('#start-error').hidden = false;
 }
 
-$('#start-btn').addEventListener('click', () => {
+$('#start-btn').addEventListener('click', async () => {
   if (!token) return fail('This link is missing its pairing code. Scan the code on your PC again.');
   if (!window.isSecureContext || !('DeviceOrientationEvent' in window)) return fail('This browser won’t share motion data. Open the link in Chrome.');
+  // iOS only shares motion after asking, and only from a tap: this must be the first await.
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    let answer = 'denied';
+    try { answer = await DeviceOrientationEvent.requestPermission(); } catch { /* not from a tap */ }
+    if (answer !== 'granted') {
+      return fail('Motion access was refused. Close this tab completely, open the link again and tap Allow. In Safari you can also check Settings > Apps > Safari > Motion & Orientation Access.');
+    }
+  }
   started = true;
   $('#start').hidden = true;
   $('#remote').hidden = false;
