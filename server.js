@@ -176,7 +176,6 @@ phoneWss.on('connection', (ws) => {
     }
     if (msg.t === 'touch') control.onTouch(!!msg.on, !!msg.firm);
     if (msg.t === 'zoom' && Number.isFinite(msg.by)) control.onZoom(msg.by);
-    if (msg.t === 'slow' && Number.isFinite(msg.to)) control.onSlow(msg.to);
     if (msg.t === 'scroll' && Number.isFinite(msg.by)) control.onScroll(msg.by, !!msg.on);
     // Typed text goes to Windows only: never to the PC page, the log or the disk.
     if (msg.t === 'text' && Number.isInteger(msg.del) && typeof msg.add === 'string') control.onText(msg.del, msg.add);

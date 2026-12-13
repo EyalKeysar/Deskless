@@ -18,8 +18,7 @@ const REPEAT_EVERY = { left: 130, right: 130, backspace: 60 };
 const MAX_ZOOM = 6;
 const BARELY_ZOOMED = 1.12; // letting go below this means no zoom
 const ZOOM_TIME = 70;      // ms, how quickly the picture settles at a new zoom
-const SLOWEST = 0.1;       // part of the normal pointer speed
-const SLOW_AFTER = 1000;   // ms the pointer stays slow after letting go, so the thumb can get to the pad
+const SLOW = 0.2;          // pointer speed with the Slow button on, as part of the normal speed
 const TYPING_STILL = 1500; // ms after a key press that the phone's shaking is ignored
 const MAX_DELETE = 500;
 const MAX_SCROLL = 2400;   // per message, 20 wheel notches
@@ -45,7 +44,7 @@ export class RemoteControl {
   }
 
   get state() {
-    return { t: 'state', ref: this.aim.ref, paused: this.paused, playing: this.playing, spread: this.aim.spread, zoom: Math.round(this.zoom.goal * 10) / 10 };
+    return { t: 'state', ref: this.aim.ref, paused: this.paused, playing: this.playing, slow: this.aim.slow < 1, spread: this.aim.spread, zoom: Math.round(this.zoom.goal * 10) / 10 };
   }
 
   get active() { return this.aim.centered && !this.paused && !this.playing; }
@@ -62,7 +61,6 @@ export class RemoteControl {
     this.yielded = null;  // set while someone uses the real mouse
     this.push = null;     // set while the cursor is pushed against an outer edge
     this.aim.slow = 1;
-    this.slowUntil = Infinity;
     this.last = this.now();
   }
 
@@ -199,11 +197,6 @@ export class RemoteControl {
   onMotion(q, ms) {
     const main = this.input.mainScreen();
     this.aim.aspect = main.w / main.h;
-    if (this.now() >= this.slowUntil) {
-      this.aim.slow = 1;
-      this.slowUntil = Infinity;
-      this.onState(); // the center has moved
-    }
     this.aim.update(q, ms);
     if (!this.active) return;
 
@@ -276,13 +269,11 @@ export class RemoteControl {
     this.onState();
   }
 
-  // Slows the pointer down for small targets. 1 is back to normal.
-  onSlow(speed) {
-    if (!this.active) return;
-    if (speed < 1) {
-      this.aim.slow = Math.max(speed, SLOWEST);
-      this.slowUntil = Infinity;
-    } else if (this.aim.slow < 1) this.slowUntil = this.now() + SLOW_AFTER;
+  // Slows the pointer down for small targets, until it's turned off or the next click.
+  setSlow(on) {
+    if (on === this.aim.slow < 1) return;
+    this.aim.slow = on ? SLOW : 1;
+    this.onState();
   }
 
   // --- Typing ---------------------------------------------------------------
@@ -349,6 +340,7 @@ export class RemoteControl {
     if (key === 'a') this.hold('left');
     if (key === 'b') this.hold('right');
     if (key === 'home') this.input.tap('windows');
+    if (key === 'slow') this.setSlow(this.aim.slow === 1);
   }
 
   hold(name) {
@@ -363,6 +355,7 @@ export class RemoteControl {
     if (this.held.delete(name)) {
       this.input.button(name, false);
       if (this.steady) this.steady.until = this.now() + STEADY_AFTER;
+      if (key === 'a') this.setSlow(false); // after a drag too, so it ends as precisely as it began
     }
     if (key === this.repeatKey) { clearTimeout(this.repeat); this.repeatKey = null; }
   }

@@ -75,8 +75,8 @@
         <strong id="pad-title">Click</strong>
         <span id="pad-help"></span>
       </button>
-      <!-- Pull it up or down to slow the pointer. It springs back when let go. -->
-      <div id="slow" aria-hidden="true"><i id="slow-knob"></i></div>
+      <!-- Slows the pointer for small targets. The next click turns it off. -->
+      <button type="button" id="slow-btn" data-key="slow" aria-pressed="false" aria-label="Slow pointer">Slow<small id="slow-state">Off</small></button>
     </div>
 
     <div class="bottom">

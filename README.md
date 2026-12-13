@@ -37,7 +37,7 @@ has only been tested with a simulated one so far.
 | Hold the pad and move the phone | Drag |
 | Slide up or down on the pad | Scroll. Flick to keep going |
 | Slide sideways on the pad | Left and right arrow keys |
-| Pull the small slider next to the pad, up or down | Slow the cursor down for small targets. The further you pull, the slower it gets, down to 10%. It springs back when you let go, and the cursor stays slow for one more second so you can click |
+| Tap Slow, next to the pad | Slow the cursor down to 20% for small targets. It turns off again after your next click, or when you tap it again |
 | Tap Re-center | Make the current direction the middle of the main screen |
 | Slide from Re-center | Right to zoom in around the cursor, up to 6×, and left to zoom out. Up to open the phone's keyboard, down to hide it |
 | Tap Right-click | Right-click |

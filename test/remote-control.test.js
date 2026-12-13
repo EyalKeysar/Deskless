@@ -320,34 +320,42 @@ test('the speed can be changed while pointing, while paused and before centering
   assert.ok(remote.state.paused);
 });
 
-test('the slider slows the cursor down until shortly after it is let go', () => {
+test('the Slow button slows the cursor down until the next click', () => {
   const { remote, cursor, point, press, log, ready } = setup();
   ready();
-  remote.onSlow(0.2);
+  press('slow');
+  assert.ok(remote.state.slow);
   point(4);
   const slow = cursor.x - 960;
   assert.ok(slow > 20 && slow < 70, `${slow}`);
-  remote.onSlow(1);
-  point(5, 0, 400);
-  assert.ok(cursor.x - 960 - slow < 25, 'still slow while the thumb moves to the pad');
-  remote.onTouch(true); press('a'); remote.onTouch(false);
-  assert.deepEqual(log, ['left down', 'left up']);
-  point(5, 0, 1000);
+  remote.onTouch(true); remote.onTouch(false);
+  press('b');
+  assert.ok(remote.state.slow, 'only the main click turns it off');
+  remote.onTouch(true);
+  remote.onButton('a', true);
+  assert.ok(remote.state.slow, 'slow during a drag');
+  remote.onButton('a', false);
+  remote.onTouch(false);
+  assert.ok(!remote.state.slow);
+  assert.deepEqual(log, ['right down', 'right up', 'left down', 'left up']);
+  point(4, 0, 1000);
   const from = cursor.x;
-  assert.ok(from - 960 - slow < 25, 'back to normal without a jump');
-  point(9);
+  assert.ok(Math.abs(from - 960 - slow) < 25, 'back to normal without a jump');
+  point(8);
   assert.ok(cursor.x - from > 180, `${cursor.x - from}`);
 });
 
-test('the slider does nothing while paused, and the speed never gets stuck', () => {
+test('the Slow button turns off by hand, and does nothing while paused', () => {
   const { remote, press, ready } = setup();
-  remote.onSlow(0.2);
-  assert.equal(remote.aim.slow, 1);
+  press('slow');
+  assert.ok(!remote.state.slow, 'not before centering');
   ready();
-  remote.onSlow(0);
-  assert.equal(remote.aim.slow, 0.1);
+  press('slow');
+  press('slow');
+  assert.ok(!remote.state.slow);
+  press('slow');
   press('pause');
-  assert.equal(remote.aim.slow, 1);
-  remote.onSlow(0.2);
-  assert.equal(remote.aim.slow, 1);
+  assert.ok(!remote.state.slow);
+  press('slow');
+  assert.ok(!remote.state.slow);
 });

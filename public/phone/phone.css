@@ -72,16 +72,15 @@ body:not(.iphone) .iphone-only { display: none; }
 .rare { display: flex; gap: 8px; }
 .rare button { flex: 1; min-width: 0; height: 50px; border-radius: 14px; padding: 0 2px; font-size: 14px; line-height: 1.15; color: var(--muted); }
 
-/* The slider reaches into the page's side margin, so it's easier to hit than it looks. */
-.pad-row { flex: 1; min-height: 0; display: flex; margin-right: -14px; }
-#slow { flex: none; width: 38px; display: grid; place-items: center; position: relative; touch-action: none; }
-#slow::before { content: ''; position: absolute; width: 4px; height: min(200px, 100% - 16px); border-radius: 2px; background: var(--key); }
-#slow-knob { position: relative; width: 14px; height: 44px; border-radius: 7px; background: #5b7280; transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.6, 1); }
-#slow.down #slow-knob { background: var(--lit); transition: none; }
-.left-hand .pad-row { flex-direction: row-reverse; margin: 0 0 0 -14px; }
+.pad-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; margin-right: -8px; }
+#slow-btn { flex: none; width: 46px; height: min(120px, 100%); padding: 0; border-radius: 16px; font-size: 13px; color: var(--muted); }
+#slow-btn small { display: block; font-size: 12px; font-weight: 500; }
+#slow-btn[aria-pressed=true] { background: var(--accent); box-shadow: inset 0 0 0 2px var(--lit); color: var(--ink); }
+#slow-btn:disabled { opacity: 0.35; }
+.left-hand .pad-row { flex-direction: row-reverse; margin: 0 0 0 -8px; }
 
 #pad {
-  flex: 1; min-width: 0; padding: 16px; border-radius: 30px;
+  flex: 1; align-self: stretch; min-width: 0; padding: 16px; border-radius: 30px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   background: var(--pad); box-shadow: inset 0 0 0 2px var(--pad-edge);
 }
@@ -139,7 +138,7 @@ body:not(.left-hand) #right-hints [data-way=left] {
 
 /* While swinging, a tight grip must not press anything. */
 .leave { display: none; height: 84px; border-radius: 24px; }
-.swing :is(.rare, .keys, .bottom, #slow) { display: none; }
+.swing :is(.rare, .keys, .bottom, #slow-btn) { display: none; }
 .swing .pad-row { margin: 0; }
 .swing .leave { display: block; }
 .leave.holding { animation: hold 0.6s linear forwards; }
