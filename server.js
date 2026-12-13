@@ -187,20 +187,20 @@ phoneWss.on('connection', (ws) => {
     }
   });
   ws.on('error', () => {});
-  ws.on('close', () => {
+  ws.on('close', (code) => {
     clearTimeout(helloTimer);
     if (ws !== phone) return;
     phone = null;
     control.letGo();
     toScreens({ t: 'phone', on: false });
-    console.log('Phone disconnected');
+    console.log(`Phone disconnected (code ${code}${ws.timedOut ? ', missed ping' : ''})`);
   });
 });
 
 // Notices a phone that dropped off Wi-Fi without saying goodbye.
 setInterval(() => {
   for (const ws of phoneWss.clients) {
-    if (!ws.alive) { ws.terminate(); continue; }
+    if (!ws.alive) { ws.timedOut = true; ws.terminate(); continue; }
     ws.alive = false;
     ws.ping();
   }
