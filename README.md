@@ -76,6 +76,10 @@ too hard, change the pointer speed in Settings on the phone. It also works with 
 
 <img src="docs/live-wire.png" width="640" alt="Live Wire: a blue tip on its way through a winding path with glowing walls, gates and a turning bar">
 
+| Pick a course | Touch a wall or a bar and start again |
+| :---: | :---: |
+| <img src="docs/live-wire-courses.jpg" width="310" alt="The five courses, with the best time of each"> | <img src="docs/live-wire-zap.jpg" width="310" alt="A zap halfway through the course with turning bars"> |
+
 The **motion test** shows how the phone is being held.
 
 <img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
