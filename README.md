@@ -83,3 +83,8 @@ and a motion test that shows how the phone is being held.
 - `public/shared/typing.js` turns what the phone's keyboard does into key presses
 - `docs` has the pictures on this page
 - `npm test` runs the checks
+
+## Authors
+
+- **[Eyal Keysar](https://github.com/EyalKeysar)**: main author
+- **Amir Rave**: iOS developer
