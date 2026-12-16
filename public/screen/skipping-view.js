@@ -88,7 +88,7 @@ export function createSkippingView({ reduced = false } = {}) {
       group.add(made.group);
     });
     // Signs for how far it is.
-    for (let z = 10; z < lake.shore; z += 10) {
+    for (const z of [10, 20, 40]) { // more would crowd the far end
       const sign = makeLabel(`${z} m`, { ink: '#ffffff' });
       Object.assign(sign.material, { opacity: 0.75, depthTest: true });
       sign.position.set(-Math.min(lake.half - 4, z * Math.tan((AIM_LIMIT + 2) * DEG) + 0.6), 0.5, -z);
@@ -211,7 +211,7 @@ export function createSkippingView({ reduced = false } = {}) {
       say(`+${points}`, x, 1.6, z, { ink: '#ffd3e4', size: 0.75 });
       splash(x, z, { count: 8, up: 2.4, out: 1, size: 0.04, hex: 0xf7a8cb });
     }
-    if (type === 'bell') { made.jolt = 1; say(`+${points}`, thing.x, 2.6, thing.z, { ink: '#ffe27a', size: 0.9 }); }
+    if (type === 'bell') { made.jolt = 1; say(`+${points}`, thing.x + 1.3, 2.1, thing.z, { ink: '#ffe27a', size: 0.9 }); }
     if (type === 'near') {
       made.jolt = Math.max(made.jolt, 0.5);
       const at = placeOf(thing, game.time);
@@ -223,7 +223,7 @@ export function createSkippingView({ reduced = false } = {}) {
       splash(x, z, { count: 14, up: 2.6, out: 1.5, size: 0.06, hex: 0xfff8ea, feather: true });
       say(`${points}`, x, 0.9, z, { ink: '#ffb0a6', size: 0.75 });
     }
-    if (type === 'lantern') say(`+${points}`, thing.x, 2, thing.z, { ink: '#ffd08a', size: 0.9 });
+    if (type === 'lantern') say(`+${points}`, thing.x + 1.2, 1.5, thing.z, { ink: '#ffd08a', size: 0.9 });
     if (type === 'rock') splash(x, z, { count: 12, up: 2, out: 1.6, size: 0.035, hex: 0xd9dee2 });
     if (type === 'shore') splash(x, z, { count: 18, up: 2.2, out: 1.3, size: 0.04, hex: 0xe6d3ad });
     if (type === 'end') {
@@ -310,8 +310,10 @@ export function createSkippingView({ reduced = false } = {}) {
         made.lit += ((lit?.has(thing) ? 1 : 0) - made.lit) * soft(5, dt);
         made.rise = all ? made.rise + dt * (1.1 + (seed % 1) * 0.7) : 0; // all lit, they float up into the night
         const flicker = reduced ? 1 : 0.92 + 0.08 * Math.sin(time * 9 + seed * 5);
-        made.paper.emissiveIntensity = 0.06 + made.lit * 1.15 * flicker;
-        made.glow.material.opacity = made.lit * 0.75 * flicker;
+        made.paper.emissiveIntensity = 0.04 + made.lit * 2.6 * flicker;
+        const near = clamp((group.position.distanceTo(camera.position) - 2) / 5, 0, 1); // the camera may fly right past it
+        made.glow.material.opacity = made.lit * flicker * near;
+        made.glow.scale.setScalar(4 + made.lit * 4);
         group.position.y += made.rise;
       }
     }
@@ -330,7 +332,7 @@ export function createSkippingView({ reduced = false } = {}) {
     const tint = PLAYER_COLORS[game.player?.name] ?? PLAYER_COLORS.Red;
     for (const material of [sleeve, paint, held.paint]) material.color.set(tint);
 
-    holder.visible = game.state === 'aim';
+    holder.visible = game.state === 'aim' && !hold.passing; // hidden while it's handed over
     if (holder.visible) {
       // The whole forearm swings along with the phone.
       const turn = clamp(hold.heading, -100, 100) * DEG;
@@ -375,10 +377,11 @@ export function createSkippingView({ reduced = false } = {}) {
     if (flight) {
       const over = flight.state === 'done';
       const dying = !over && !reduced && (flight.state === 'skim' || flight.saves > 0);
-      const [back, up] = over ? [5, 2.3] : dying ? [3, 1.15] : [5.4, 1.75];
+      const [back, up, ahead] = over ? [6.5, 2.6, 0] : dying ? [3, 1.15, 3.5] : [5.4, 1.75, 3.5];
       const [s, c] = [Math.sin(flight.way), Math.cos(flight.way)];
       eyeGoal.set(flight.x - s * back, up, Math.min(2.6, -flight.z + c * back));
-      lookGoal.set(flight.x + s * 3.5, 0.35, -flight.z - c * 3.5);
+      // Once it stops, the camera looks down at where it is, even at the far shore.
+      lookGoal.set(flight.x + s * ahead, over ? 1.1 : 0.35, -flight.z - c * ahead);
       rate = dying ? 4 : 5.5;
       close = dying ? 0.82 : 1;
     } else {

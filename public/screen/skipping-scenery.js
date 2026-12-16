@@ -441,7 +441,7 @@ function makeDuck(i) {
 
 function makeLantern() {
   const group = new THREE.Group();
-  const paper = mat(0xe9dcc6, { emissive: 0xffa245, emissiveIntensity: 0, side: THREE.DoubleSide, roughness: 1 });
+  const paper = mat(0xc9bba6, { emissive: 0xffb04f, emissiveIntensity: 0, side: THREE.DoubleSide, roughness: 1 });
   const wood = mat(0x5a4032);
   const add = (geometry, material, y) => {
     const mesh = new THREE.Mesh(geometry, material);

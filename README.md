@@ -70,6 +70,14 @@ and a motion test that shows how the phone is being held.
 
 <img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
 
+In **Skipping Stones** the phone is a flat stone. Hold it flat and still to get ready, then pull
+back and flick it across, like skipping a stone over a lake, with either hand. A gentle flick is
+perfect, and swinging harder only makes the stone wobble. Bad throws are explained, like "Too steep.
+Swing level with the water." There are three lakes, with bells, lily pads, rocks, grumpy ducks and
+lanterns to light, and 2 to 4 friends can take turns. Each lake keeps its best throw.
+
+<img src="docs/skipping-stones.jpg" width="640" alt="Skipping Stones: the stone in a hand, ready to throw over a calm lake at sunrise">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -77,6 +85,9 @@ and a motion test that shows how the phone is being held.
 - `certificate.js` makes the certificate for the phone page
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
 - `public/phone` is the remote, `public/screen` is the PC page with tennis and the motion test
+- `public/screen/skipping-throw.js` reads a stone throw from the phone's angles, `skipping-lake.js`
+  has the lakes, the stone's flight and the turns, and `skipping-view.js` and `skipping-scenery.js`
+  draw it. `skipping.js` puts it on the page
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top

@@ -293,9 +293,10 @@ export function createSkipping({ renderer, aim, fx, play, update, ready }) {
     result.record = best.offer(game.lake.id, result);
     const lead = ENDED[result.why] ?? '';
     const fine = ['perfect', 'good'].includes(name);
-    const more = result.record && result.bounces > 2 ? 'Best throw yet!' : fine && lead ? '' : text;
-    $('.skip-advice').textContent = `${lead} ${more}`.trim();
-    $('.skip-points').textContent = `+${plural(result.points, 'point')}`;
+    // A bad throw is always explained, even when it went far.
+    $('.skip-advice').textContent = `${lead} ${fine && lead ? '' : text}`.trim();
+    const record = result.record && result.bounces > 2 ? ' · Best throw yet!' : '';
+    $('.skip-points').textContent = `+${plural(result.points, 'point')}${record}`;
     showPlayers();
   }
 
