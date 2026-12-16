@@ -256,7 +256,7 @@ export function createRoom(level, walk, random = Math.random) {
   many(ball(0.075), new THREE.MeshBasicMaterial({ color: look.lamp }), lamps, { shadow: false });
 
   if (level.light === 'night') { // the party has balloons
-    const balloons = [...tables, seat].flatMap((t) => [0, 1, 2].map((i) => ({ x: t.x + (i - 1) * 0.16, y: t.y + (i % 2) * 0.14, h: 1.65 + (i % 2) * 0.2 })));
+    const balloons = tables.flatMap((t) => [0, 1, 2].map((i) => ({ x: t.x + (i - 1) * 0.16, y: t.y + (i % 2) * 0.14, h: 1.65 + (i % 2) * 0.2 })));
     many(solid([[ball(0.13).scale(1, 1.2, 1), white], [rod(0.003, 0.003, 0.85, 4), 0xffffff, 0, -0.55]]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }), balloons, { shadow: false, tint: (_, i) => SHIRTS[i % 5] });
   }
 

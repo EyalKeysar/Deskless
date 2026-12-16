@@ -130,7 +130,7 @@ export function createTrayView(renderer) {
   const temp = new THREE.Vector3();
 
   function say(text, at, { crash = false, size = 0.75, time = 1.5 } = {}) {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubblePicture(text, crash), transparent: true, depthTest: false, fog: false }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubblePicture(text, crash), transparent: true, depthTest: false, fog: false, sizeAttenuation: false }));
     sprite.renderOrder = 5;
     sprite.position.copy(at);
     scene.add(sprite);
@@ -212,7 +212,7 @@ export function createTrayView(renderer) {
       scene.attach(group);
       const { facing } = game.walk.at(game.went);
       const right = thing.dx * 0.75;
-      const ahead = thing.dy * 0.75 + game.speed * 0.8;
+      const ahead = thing.dy * 0.75 + game.speed; // it keeps the waiter's speed
       v.set(Math.cos(facing) * right + Math.sin(facing) * ahead, 0.15, Math.sin(facing) * right - Math.cos(facing) * ahead);
       drawn.spin = new THREE.Vector3(v.z, 0, -v.x).normalize();
     }
@@ -290,7 +290,7 @@ export function createTrayView(renderer) {
       word.age += dt;
       if (word.age > word.time) { word.sprite.removeFromParent(); word.sprite.material.dispose(); return false; }
       const pop = calm.matches ? 1 : Math.min(1, word.age * 9) * (1 + 0.25 * Math.max(0, 1 - word.age * 5));
-      word.sprite.scale.set(1.1 * word.size * pop, 0.43 * word.size * pop, 1);
+      word.sprite.scale.set(0.3 * word.size * pop, 0.117 * word.size * pop, 1); // the same size near or far
       word.sprite.material.opacity = Math.min(1, (word.time - word.age) * 4);
       return true;
     });
@@ -300,7 +300,7 @@ export function createTrayView(renderer) {
   function aimCamera(dt, now) {
     atTable += ((game.state === 'serve' || game.state === 'won' ? 1 : 0) - atTable) * (1 - Math.exp(-dt * 2.4));
     shake = Math.max(0, shake - dt * 2.6);
-    const back = clamp(1.5 / aspect, 1, 1.9); // further away in a tall window
+    const back = clamp(1.5 / aspect, 1, 1.25); // a little further away in a tall window
     const menu = game.state === 'idle' ? 0.72 : 0; // looks down, to show the tray above the menu
     camera.position.set(0.02 + 0.22 * atTable, TRAY_HEIGHT + 0.72 * back + 0.3 * atTable, 1.08 * back + 0.1 * atTable);
     look.set(0.02, 1.27 - menu - 0.2 * atTable, -0.5 - 0.75 * atTable);
@@ -319,6 +319,8 @@ export function createTrayView(renderer) {
     resize(width, height) {
       aspect = width / height;
       camera.aspect = aspect;
+      // A tall window sees higher instead of narrower.
+      camera.fov = Math.min(80, 2 * Math.atan(Math.tan(24 * Math.PI / 180) * Math.max(1, 1.5 / aspect)) * 180 / Math.PI);
       camera.updateProjectionMatrix();
     },
 
@@ -353,7 +355,7 @@ export function createTrayView(renderer) {
       puddle.position.copy(at).setY(0.008 + puddles.length * 0.001);
       scene.add(puddle);
       puddles.push(puddle);
-      say('CRASH!', temp.copy(at).setY(0.45), { crash: true, size: 1.1, time: 0.9 });
+      say('CRASH!', temp.copy(at).setY(1.05), { crash: true, size: 1.7, time: 1 });
       if (!calm.matches) shake = 1;
       for (const guest of room.startle(at.x, -at.z).slice(0, 2)) say(pick(OUCH), temp.set(guest.x, 1.65, -guest.y), { time: 1.7 });
     },
@@ -361,7 +363,7 @@ export function createTrayView(renderer) {
     bump(trouble) {
       if (!calm.matches) shake = Math.max(shake, 0.45);
       const { group } = actors.find((a) => a.trouble === trouble);
-      say(pick(SORRY), temp.copy(group.position).setY(1.95), { size: 0.7 });
+      say(pick(SORRY), temp.copy(group.position).lerp(walker.position, 0.45).setY(1.7));
     },
 
     cheer(perfect) {
@@ -383,7 +385,7 @@ export function createTrayView(renderer) {
 
       tray.position.y = TRAY_HEIGHT + waiter.group.position.y * 0.5;
       tray.quaternion.fromArray(game.tilt.quaternion());
-      waiter.reach(temp.set(0, -0.035, 0).applyQuaternion(tray.quaternion).add(tray.position).sub(waiter.group.position).divideScalar(waiter.group.scale.x).clone());
+      waiter.reach(temp.set(0, -0.05, 0).applyQuaternion(tray.quaternion).add(tray.position).sub(waiter.group.position).divideScalar(waiter.group.scale.x).clone(), tray.quaternion);
 
       for (const actor of actors) actor.update(game, dt, now);
       for (const thing of game.things) drawThing(thing, dt, now);

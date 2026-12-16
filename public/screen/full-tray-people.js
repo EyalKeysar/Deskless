@@ -55,8 +55,10 @@ export function makeWaiter() {
   };
   return {
     ...person,
-    reach(to) {
+    // Takes where the hand goes and how the tray is turned.
+    reach(to, turned) {
       hand.position.copy(to);
+      hand.quaternion.copy(turned);
       elbow.position.copy(shoulder).lerp(to, 0.45).add(new THREE.Vector3(0.02, -0.14, 0.02));
       bone(arms[0], shoulder, elbow.position);
       bone(arms[1], elbow.position, to);
@@ -110,8 +112,8 @@ function makeDog(trouble) {
   return {
     group,
     move({ walk, time, now }) {
-      const at = walk.at(trouble.at + 1.75);
-      const along = (WARN + 0.15 - time) * 2.7;
+      const at = walk.at(trouble.at + 2.5);
+      const along = (WARN - 0.1 - time) * 2.7;
       group.visible = time > 0 && along > -9;
       place(group, at, trouble.side * along, Math.abs(Math.sin(now / 45)) * 0.09);
       group.rotation.y = -at.facing + trouble.side * Math.PI / 2;

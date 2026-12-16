@@ -70,6 +70,14 @@ and a motion test that shows how the phone is being held.
 
 <img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
 
+**Full Tray**: hold the phone flat like a waiter's tray. The tray on the screen tilts with it while
+the waiter walks through a busy restaurant, and glasses, plates and bottles slide with their weight.
+Guests back into the waiter, a dog runs past and the cook adds more. Where the tray's edge glows, things are
+about to slide: lift that side a little. Three broken things end the round. There are four levels
+of under a minute, and the best score of each is kept in the browser.
+
+<img src="docs/full-tray.jpg" width="640" alt="Full Tray: the waiter carries a bottle, wine, soup and pasta on a tray while a child with a balloon runs toward him">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -78,6 +86,8 @@ and a motion test that shows how the phone is being held.
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
 - `public/phone` is the remote, `public/screen` is the PC page with tennis and the motion test
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
+- `public/screen/full-tray.js` has the rules and physics of Full Tray, `full-tray-levels.js` its levels,
+  `full-tray-game.js` its menus, `full-tray-view.js`, `-room.js`, `-people.js` and `-things.js` the drawing
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top
 - `public/shared/typing.js` turns what the phone's keyboard does into key presses
