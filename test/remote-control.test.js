@@ -127,6 +127,8 @@ test('a game can say what the phone shows, until it ends', () => {
   assert.equal(remote.state.game.title, 'Land');
   remote.setPlaying(false, game);
   assert.equal(remote.state.game, null);
+  remote.setPlaying(true, { title: 'x'.repeat(500), help: 7, pad: 'yes', extra: {} });
+  assert.deepEqual(remote.state.game, { title: 'x'.repeat(120), help: undefined, pad: false }, 'only short words and a real switch pass');
 });
 
 // Where the cursor is seen on the physical monitors.

@@ -30,6 +30,13 @@ const BACK = 3;            // degrees inside the edge that end a push
 
 const within = (area, p) => ({ x: clamp(p.x, area.left, area.right), y: clamp(p.y, area.top, area.bottom) });
 
+// Only the words and the one switch the phone's pad needs, kept short.
+function padText(game) {
+  if (!game || typeof game !== 'object') return null;
+  const words = (s) => (typeof s === 'string' ? s.slice(0, 120) : undefined);
+  return { title: words(game.title), help: words(game.help), pad: game.pad === true };
+}
+
 export class RemoteControl {
   constructor(input, { spread = 18, onState = () => {}, now = () => performance.now() } = {}) {
     Object.assign(this, { input, onState, now });
@@ -81,7 +88,7 @@ export class RemoteControl {
   }
 
   setPlaying(playing, game = null) {
-    const next = playing ? game : null;
+    const next = playing ? padText(game) : null;
     if (playing === this.playing && JSON.stringify(next) === JSON.stringify(this.game)) return;
     this.playing = playing;
     this.game = next;

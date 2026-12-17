@@ -105,7 +105,7 @@ of under a minute, and the best score of each is kept in the browser.
 - `remote-control.js` decides where the cursor goes, what buttons do, zoom and typing
 - `certificate.js` makes the certificate for the phone page
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
-- `public/phone` is the remote, `public/screen` is the PC page with tennis and the motion test
+- `public/phone` is the remote, `public/screen` is the PC page with the games and the motion test
 - `public/screen/games.js` is where more games plug in
 - `public/screen/safe-hands.js` has the rules of Safe Hands, `safe-hands-view.js` the drawing and
   `safe-hands-page.js` the menus, text and sounds
