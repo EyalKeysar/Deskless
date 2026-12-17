@@ -51,10 +51,11 @@ body[data-view=lab] { background: radial-gradient(circle at 50% 48%, #2b4462, #1
   opacity: 0; visibility: hidden; transform: scale(1.03);
   transition: opacity 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s 0.3s;
 }
-:is([data-view=home] .home, [data-view=lab] .lab, [data-view=tennis] .tennis) {
+/* The games that plug in (games.js) mark their own view with .on. */
+:is([data-view=home] .home, [data-view=lab] .lab, [data-view=tennis] .tennis, .view.on) {
   opacity: 1; visibility: visible; transform: none; transition-delay: 0s;
 }
-:is([data-view=home] .home, [data-view=lab] .lab, [data-view=tennis] .tennis) button { pointer-events: auto; }
+:is([data-view=home] .home, [data-view=lab] .lab, [data-view=tennis] .tennis, .view.on) button { pointer-events: auto; }
 
 button {
   font: inherit; font-weight: 600; color: var(--ink);
@@ -84,9 +85,6 @@ button.ghost-hover { box-shadow: 0 0 0 3px var(--ghost), 0 0 24px var(--ghost); 
 .link-state { display: flex; align-items: center; gap: 0.45em; color: var(--muted); font-size: 0.85em; }
 .link-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 .link-state.on::before { background: var(--good); box-shadow: 0 0 8px var(--good); }
-/* Over a game the top bar sits on glass, so it reads against a bright scene. */
-body:not([data-view=home]) :is(.brand, .status) { padding: 0.3em 0.9em; border-radius: 2em; background: var(--panel); backdrop-filter: blur(12px); }
-body:not([data-view=home]) .link-state { color: var(--ink); }
 
 /* Home */
 .home { padding: 90px 6vw 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh; }
@@ -155,7 +153,30 @@ body:not([data-view=home]) .link-state { color: var(--ink); }
 }
 .panel p { margin: 0.6em 0 1.5em; color: #c9d3e6; }
 
+/* The games that plug in (games.js) were drawn for white panels and dark text,
+   with light cards and score pills of their own. Inside their views they keep
+   that look, so every label stays readable. Their own style sheets load later
+   and always win, since these rules weigh nothing (:where). */
+:where(.view:not(.home, .lab, .tennis)) {
+  --ink: #24414f; --muted: #56707d; --paper: #f4f8f9; --line: #c5d5dc;
+  --accent: #0a8fb8; --accent-ink: #086f90;
+  color: var(--ink);
+}
+:where(.view:not(.home, .lab, .tennis)) button { background: #fff; box-shadow: 0 0 0 2px var(--line); backdrop-filter: none; }
+:where(.view:not(.home, .lab, .tennis)) button:is(:hover, :focus-visible) { background: #fff; box-shadow: 0 0 0 5px var(--accent); }
+:where(.view:not(.home, .lab, .tennis)) button.primary { background: var(--accent-ink); color: #fff; box-shadow: none; }
+:where(.view:not(.home, .lab, .tennis)) button.primary:is(:hover, :focus-visible) { box-shadow: 0 0 0 3px #fff, 0 0 0 8px var(--accent); }
+:where(.view:not(.home, .lab, .tennis)) .panel { background: #fff; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); backdrop-filter: none; }
+:where(.view:not(.home, .lab, .tennis)) .panel p { color: inherit; }
+
 /* Controllers, along the bottom */
+/* Games keep their own score and buttons along the top, so the console's bar
+   only shows at home. During a round the controllers and cursors step aside too. */
+.topbar, .players, #ghosts { transition: opacity 0.25s var(--ease), visibility 0s; }
+body:not([data-view=home]) .topbar, body.in-round :is(.players, #ghosts) {
+  opacity: 0; visibility: hidden; transition: opacity 0.25s var(--ease), visibility 0s 0.25s;
+}
+
 .players {
   position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20;
   display: flex; gap: 10px; padding: 8px; border-radius: 22px;

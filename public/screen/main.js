@@ -48,6 +48,8 @@ const send = (msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stri
 const fx = (buzz, sound) => send({ t: 'fx', buzz, sound });
 const playing = () => games.get(view)?.playing() ?? (view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state));
 const sendPlaying = () => {
+  // While a round is on, the game owns the whole screen: the console's bars step aside.
+  document.body.classList.toggle('in-round', playing());
   send({ t: 'playing', on: playing(), game: games.get(view)?.phone });
   send({ t: 'guest', game: games.get(view)?.phone2 ?? null });
 };
