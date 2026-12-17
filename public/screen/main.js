@@ -9,6 +9,7 @@ import { play, unlockSound } from '/shared/sound.js';
 const $ = (sel) => document.querySelector(sel);
 
 const aim = new Aim(); // the server moves the cursor; here it only poses the 3D remote and racket
+const aim2 = new Aim(); // a second phone, in a game for two
 const swings = new SwingDetector();
 const game = new Tennis();
 const held = new Set();
@@ -16,6 +17,8 @@ const games = new Map(); // the ones that plug in, by id
 
 let view = 'home';
 let phoneOn = false;
+let phone2On = false;
+let link = null;     // the pairing link shown, with the one for a second player
 let wasOn = false;    // a phone has been connected since this page opened
 let ws = null;
 let bestSwing = 0;
@@ -37,7 +40,10 @@ function connect() {
 const send = (msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); };
 const fx = (buzz, sound) => send({ t: 'fx', buzz, sound });
 const playing = () => games.get(view)?.playing() ?? (view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state));
-const sendPlaying = () => send({ t: 'playing', on: playing(), game: games.get(view)?.phone });
+const sendPlaying = () => {
+  send({ t: 'playing', on: playing(), game: games.get(view)?.phone });
+  send({ t: 'guest', game: games.get(view)?.phone2 ?? null });
+};
 
 function setPhone(on) {
   phoneOn = on;
@@ -53,6 +59,8 @@ function refreshOverlays() {
 }
 
 function showLink(links, chosen) {
+  link = chosen;
+  for (const g of games.values()) g.second?.();
   $('#qr').innerHTML = chosen.qr; // made by our own server
   $('#pair-url').textContent = chosen.url;
   $('#pair-other').hidden = links.length < 2;
@@ -66,8 +74,20 @@ function showLink(links, chosen) {
   }));
 }
 
+// A second phone only plays: what it sends goes to the game open now, and nowhere else.
+function onSecond(msg) {
+  const g = games.get(view);
+  if (msg.t === 'm') { aim2.update(msg.q, msg.s); g?.motion2?.(msg.s); }
+  if (msg.t === 'b') g?.button2?.(msg.k, !!msg.d);
+}
+
 function onMessage(msg) {
-  if (msg.t === 'info') {
+  if (msg.p === 2) {
+    onSecond(msg);
+  } else if (msg.t === 'phone2') {
+    phone2On = msg.on;
+    for (const g of games.values()) g.second?.();
+  } else if (msg.t === 'info') {
     showLink(msg.links, msg.links[0]);
   } else if (msg.t === 'state') {
     aim.ref = msg.ref;
@@ -218,7 +238,13 @@ resize();
 
 // The games that plug in. games.js says what they get and give.
 for (const create of GAMES) {
-  const added = create({ renderer, aim, fx, play, go, update: sendPlaying, ready: () => phoneOn && aim.centered });
+  const second = {
+    aim: aim2,
+    on: () => phone2On,
+    fx: (buzz, sound) => send({ t: 'fx', p: 2, buzz, sound }),
+    link: () => (link?.qr2 ? { url: link.url2, qr: link.qr2 } : null), // the code a second phone scans
+  };
+  const added = create({ renderer, aim, fx, play, go, update: sendPlaying, ready: () => phoneOn && aim.centered, second });
   games.set(added.id, added);
   added.el.classList.add('view');
   $('footer').before(added.el);

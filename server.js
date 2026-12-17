@@ -13,6 +13,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import QRCode from 'qrcode';
 import { makeCertificate, stillGood } from './certificate.js';
 import { RemoteControl } from './remote-control.js';
+import { SECOND, fromGuest, guestState, seatOf } from './second-phone.js';
 import { windowsInput } from './windows-input.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -88,7 +89,9 @@ if (!ips.length) { console.error('This PC is not connected to a network, so a ph
 const identity = await loadIdentity(routerIps.length ? routerIps : ips);
 const links = await Promise.all(ips.map(async (ip) => {
   const url = `https://${ip}:${PHONE_PORT}/#${identity.token}`;
-  return { ip, url, qr: await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) };
+  const url2 = url + SECOND; // for a second player
+  const qr = (u) => QRCode.toString(u, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
+  return { ip, url, qr: await qr(url), url2, qr2: await qr(url2) };
 }));
 
 const pub = (dir) => path.join(ROOT, 'public', dir);
@@ -111,6 +114,8 @@ const phoneServer = https.createServer({ key: identity.key, cert: identity.cert 
 const screens = new Set();
 let phone = null;      // only one remote at a time; a newer one takes over
 let sid = null;        // changes whenever the phone page is reloaded
+let guest = null;      // a second phone, for a game for two: it only plays
+let guestGame = null;  // what its pad says
 
 const send = (ws, msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 const toScreens = (msg) => { for (const s of screens) send(s, msg); };
@@ -140,10 +145,12 @@ screenWss.on('connection', (ws) => {
   send(ws, { t: 'info', links });
   send(ws, control.state);
   send(ws, { t: 'phone', on: !!phone });
+  send(ws, { t: 'phone2', on: !!guest });
   ws.on('message', (data) => {
     const msg = parse(data);
     if (msg?.t === 'playing') control.setPlaying(!!msg.on, msg.game);
-    if (msg?.t === 'fx') send(phone, msg);
+    if (msg?.t === 'fx') send(msg.p === 2 ? guest : phone, { t: 'fx', buzz: msg.buzz, sound: msg.sound });
+    if (msg?.t === 'guest') { guestGame = msg.game ?? null; send(guest, guestState(guestGame)); }
   });
   ws.on('error', () => {});
   ws.on('close', () => { screens.delete(ws); if (!screens.size) control.setPlaying(false); });
@@ -159,10 +166,25 @@ phoneWss.on('connection', (ws) => {
   ws.on('message', (data) => {
     const msg = parse(data);
     if (!msg) return;
+    if (ws === guest) {
+      const out = fromGuest(msg);
+      if (out) toScreens(out);
+      return;
+    }
     if (ws !== phone) {
       if (msg.t !== 'hello') return;
-      if (!sameToken(msg.token)) { ws.close(4001, 'bad token'); return; }
+      const seat = seatOf(msg.token, sameToken);
+      if (!seat) { ws.close(4001, 'bad token'); return; }
       clearTimeout(helloTimer);
+      if (seat === 2) {
+        const previous = guest;
+        guest = ws;
+        previous?.close(4002, 'replaced');
+        send(ws, guestState(guestGame));
+        toScreens({ t: 'phone2', on: true });
+        console.log('Second phone connected');
+        return;
+      }
       const previous = phone;
       phone = ws;
       previous?.close(4002, 'replaced');
@@ -190,6 +212,12 @@ phoneWss.on('connection', (ws) => {
   ws.on('error', () => {});
   ws.on('close', (code) => {
     clearTimeout(helloTimer);
+    if (ws === guest) {
+      guest = null;
+      toScreens({ t: 'phone2', on: false });
+      console.log('Second phone disconnected');
+      return;
+    }
     if (ws !== phone) return;
     phone = null;
     control.letGo();

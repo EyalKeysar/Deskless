@@ -15,6 +15,9 @@ import { createLiveWire } from './live-wire-page.js';
 //   play(sound)  plays a sound on the PC
 //   update()     call this when `playing` changed
 //   go('home')   leaves the game
+//   second       for a game for two, a second phone that only plays:
+//                { aim, on(), fx(buzz, sound), link() }. link() is { url, qr }, the
+//                code for the second phone to scan, or null before the server sent it
 //
 // and returns an object with:
 //
@@ -37,6 +40,9 @@ import { createLiveWire } from './live-wire-page.js';
 //                        between rounds. 'center' means the cursor is about to jump
 //   frame(dt, now)       draw a picture. dt is in seconds
 //   resize(width, height)        also called once at the start
+//   phone2               like `phone`, for the second phone's pad
+//   second()             the second phone came or went, or its code changed
+//   motion2(ms), button2(key, down)   the same as motion and button, from the second phone
 export const GAMES = [
   safeHands,
   createCityWings,

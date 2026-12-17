@@ -4884,6 +4884,195 @@
      "dielectric_ior": 1.5
     }
    }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": 7,
+    "height": 100,
+    "base": [
+     40,
+     220,
+     -31
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Gun pod R",
+    "name": "Gun pod R"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "radius": 7,
+    "center": [
+     140,
+     220,
+     -31
+    ],
+    "operation": "join",
+    "targets": [
+     "Gun pod R"
+    ],
+    "name": "Pod nose R"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "radius": 7,
+    "center": [
+     40,
+     220,
+     -31
+    ],
+    "operation": "join",
+    "targets": [
+     "Gun pod R"
+    ],
+    "name": "Pod tail R"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     55,
+     217.5,
+     -27
+    ],
+    "length": 70,
+    "width": 5,
+    "height": 8,
+    "operation": "join",
+    "targets": [
+     "Gun pod R"
+    ],
+    "name": "Pod pylon R"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": 2.6,
+    "height": 62,
+    "base": [
+     140,
+     220,
+     -31
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Gun R",
+    "name": "Gun R"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": 3.8,
+    "height": 9,
+    "base": [
+     194,
+     220,
+     -31
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Gun R"
+    ],
+    "name": "Muzzle R"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": 1.5,
+    "height": 12,
+    "base": [
+     192,
+     220,
+     -31
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Gun R"
+    ],
+    "name": "Bore R"
+   }
+  },
+  {
+   "command": "solid.mirror",
+   "params": {
+    "bodies": [
+     "Gun pod R",
+     "Gun R"
+    ],
+    "plane": "XZ",
+    "name": "Mirror guns"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "Gun pod R (2)",
+    "name": "Gun pod L"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "Gun R (2)",
+    "name": "Gun L"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Gun pod R",
+     "Gun pod L"
+    ],
+    "color": "#4b5157",
+    "pbr": {
+     "metallic": 0.3,
+     "roughness": 0.45,
+     "dielectric_ior": 1.5
+    }
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Gun R",
+     "Gun L"
+    ],
+    "color": "#26292c",
+    "pbr": {
+     "metallic": 0.85,
+     "roughness": 0.35,
+     "dielectric_ior": 1.5
+    }
+   }
   }
  ]
 }

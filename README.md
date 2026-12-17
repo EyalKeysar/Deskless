@@ -94,6 +94,17 @@ bridges to fly under, golden rings, 14 things to find, and day, sunset and night
 
 <img src="docs/city-wings.jpg" width="640" alt="City Wings: a white and red plane flies down the river toward a red bridge">
 
+The plane has two guns, and there are three ways to use them. In a **Dogfight** you fight a computer pilot
+(easy, normal or ace) until one of you has shot the other down 3, 5 or 10 times. Hold the pad to fire; the
+guns help a little, so a shot that is nearly right finds its way. Flick your wrist to the side for a barrel
+roll, and the bullets fly past. In a **Duel** a second phone scans its own code on the menu and the screen
+splits in two, Red on the left and Blue on the right. The second phone can only play: it can't move the
+PC's cursor or type. In **Target practice** you shoot the 24 drones over the city as fast as you can.
+
+<img src="docs/city-wings-dogfight.jpg" width="640" alt="City Wings dogfight: the gun sight and a red box on the other plane, 69 m ahead, with bullets flying toward it">
+
+<img src="docs/city-wings-duel.jpg" width="640" alt="City Wings duel: the screen split in two, each half following one player's plane">
+
 In **Skipping Stones** the phone is a flat stone. Hold it flat and still to get ready, then pull
 back and flick it across, like skipping a stone over a lake, with either hand. A gentle flick is
 perfect, and swinging harder only makes the stone wobble. Bad throws are explained, like "Too steep.
@@ -124,7 +135,10 @@ The **motion test** shows how the phone is being held.
 - `public/screen/games.js` is where more games plug in
 - `public/screen/safe-hands.js` has the rules of Safe Hands, `safe-hands-view.js` the drawing and
   `safe-hands-page.js` the menus, text and sounds
-- `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds
+- `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds,
+  `combat.js` the guns, the computer pilot and the score, and `fight-view.js` the bullets, fire and smoke
+- `second-phone.js` lets a second phone join with the pairing link plus `-2`; it can only send tilt and
+  buttons to the PC page
 - `models` has the City Wings plane as a CAD model: `city-wings-plane.sc` for SolidCraft, `city-wings-plane.step`
   for other CAD programs, and `city-wings-plane.json`, the steps that build it. The game draws
   `public/screen/city-wings/plane.glb`, a mesh exported from it

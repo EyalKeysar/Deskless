@@ -95,6 +95,17 @@ Object.assign(SOUNDS, {
   'wings-boing': () => { tone({ from: 150, to: 430, time: 0.12, gain: 0.3 }); tone({ from: 400, to: 170, time: 0.16, gain: 0.22, delay: 0.1 }); tone({ from: 190, to: 330, time: 0.18, gain: 0.12, delay: 0.24 }); },
   'wings-whoosh': () => { noise({ time: 0.55, gain: 0.4, freq: 520 }); noise({ time: 0.35, gain: 0.2, freq: 1100 }); },
   'wings-ready': () => { tone({ from: 523, time: 0.14, gain: 0.12 }); tone({ from: 784, time: 0.3, gain: 0.12, delay: 0.1 }); },
+  // Fights: a short rattle for each shot, a tick when a shot lands, a thump when you are hit.
+  'wings-gun': () => { noise({ time: 0.05, gain: 0.32, freq: 1300 }); tone({ from: 160, to: 70, time: 0.05, gain: 0.16, type: 'square' }); },
+  'wings-gun-far': () => noise({ time: 0.04, gain: 0.1, freq: 900 }),
+  'wings-hitmark': () => tone({ from: 1900, to: 1500, time: 0.05, gain: 0.08, type: 'triangle' }),
+  'wings-hurt': () => { tone({ from: 140, to: 60, time: 0.12, gain: 0.35, type: 'triangle' }); noise({ time: 0.08, gain: 0.3, freq: 600 }); },
+  'wings-boom': () => { noise({ time: 1.1, gain: 0.9, freq: 160 }); noise({ time: 0.5, gain: 0.5, freq: 700 }); tone({ from: 90, to: 30, time: 0.8, gain: 0.5 }); },
+  'wings-pop': () => { noise({ time: 0.3, gain: 0.5, freq: 500 }); tone({ from: 700, to: 1400, time: 0.12, gain: 0.08, delay: 0.05 }); },
+  'wings-count': () => tone({ from: 660, time: 0.16, gain: 0.14, type: 'triangle' }),
+  'wings-go': () => { tone({ from: 990, time: 0.4, gain: 0.16, type: 'triangle' }); tone({ from: 1320, time: 0.4, gain: 0.08, delay: 0.04 }); },
+  'wings-win': () => [523, 659, 784, 1047].forEach((f, i) => tone({ from: f, time: 0.45, gain: 0.13, delay: i * 0.12, type: 'triangle' })),
+  'wings-lose': () => [392, 330, 262].forEach((f, i) => tone({ from: f, time: 0.4, gain: 0.12, delay: i * 0.16, type: 'triangle' })),
 });
 
 // Skipping Stones. Each bounce sounds a little higher than the last.
