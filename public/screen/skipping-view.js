@@ -150,7 +150,8 @@ export function createSkippingView({ reduced = false } = {}) {
 
   function clear() {
     for (const ring of rings) ring.w = 0;
-    for (const drop of drops) drop.life = 0;
+    drops.forEach((drop, i) => { drop.life = 0; hide(i); });
+    dropMesh.instanceMatrix.needsUpdate = true;
     while (labels.length) removeLabel(0);
     trail.length = 0;
   }
@@ -405,6 +406,12 @@ export function createSkippingView({ reduced = false } = {}) {
     setLake,
     show,
     clear,
+    // Frees what only matters while the game is open. The reflection comes back
+    // by itself the next time it's drawn.
+    sleep() {
+      clear();
+      water.getRenderTarget().dispose();
+    },
     resize(width, height) {
       shape = width / height;
       camera.aspect = shape;

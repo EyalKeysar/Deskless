@@ -220,7 +220,7 @@ export class SkippingGame {
     this.now = 0;
     this.flight = null;
     this.state = 'aim';
-    this.emit('turn', { first: true });
+    this.emit('turn');
   }
 
   get player() { return this.players[this.now]; }
@@ -276,7 +276,7 @@ export class SkippingGame {
       return;
     }
     this.state = 'aim';
-    this.emit('turn', { first: false, pass: this.now !== before });
+    this.emit('turn', { pass: this.now !== before });
   }
 }
 

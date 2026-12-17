@@ -127,6 +127,7 @@ const FEEL = {
 function records() {
   let best = {};
   try { best = JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { /* not allowed, or damaged */ }
+  if (typeof best !== 'object' || Array.isArray(best)) best = {}; // damaged
   return {
     get: (lake) => (Number.isFinite(best[lake]?.bounces) && Number.isFinite(best[lake]?.meters) ? best[lake] : null),
     // Returns whether it's a new record.
@@ -371,10 +372,12 @@ export function createSkipping({ renderer, aim, fx, play, update, ready }) {
     leave() {
       open = false;
       told = '';
+      view.sleep();
     },
 
     motion(ms) {
-      if (!playing() || !ready() || game.state !== 'aim' || passing) return;
+      // Hidden pages draw no frames, so nobody would see the throw.
+      if (!playing() || !ready() || document.hidden || game.state !== 'aim' || passing) return;
       const event = reader.update(aim.q, ms, aim.ref.heading);
       if (!event) return;
       if (event.type === 'throw') { game.throw(event); return; }

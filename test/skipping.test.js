@@ -120,6 +120,13 @@ test('a long gap in the readings starts over', () => {
   assert.equal(reader.state, 'settle');
 });
 
+test('a phone clock that starts again starts over, and keeps listening', () => {
+  const reader = new ThrowReader();
+  act(reader, [still]);
+  reader.testClock = 200; // the phone page was reloaded
+  assert.deepEqual(types(act(reader, flick(1))), ['ready', 'throw']);
+});
+
 test('bad throws are explained in plain words', () => {
   const says = (steps, name) => assert.equal(advice(thrown(steps)).name, name);
   const chop = (pitch) => [still, { heading: 45, pitch: -pitch / 2, time: 450 }, { heading: -40, pitch: pitch / 2, time: 330 }, { time: 500 }];

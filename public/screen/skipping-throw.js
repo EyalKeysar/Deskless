@@ -53,9 +53,10 @@ export class ThrowReader {
   // { type: 'throw', ... } or null.
   update(q, ms, center = 0) {
     const last = this.past.at(-1);
-    if (last && ms - last.ms < 4) return null; // bunched together
+    if (last && ms >= last.ms && ms - last.ms < 4) return null; // bunched together
     const now = this.read(q, ms, center, last);
-    if (!last || ms - last.ms > 200) { this.past = [now]; this.settle(); return null; }
+    // A long gap, or the phone's clock started again: start over.
+    if (!last || ms < last.ms || ms - last.ms > 200) { this.past = [now]; this.settle(); return null; }
     this.past.push(now);
     while (this.past.length > 40) this.past.shift();
     const from = this.past.findLast((p) => ms - p.ms >= SPAN) ?? this.past[0];
