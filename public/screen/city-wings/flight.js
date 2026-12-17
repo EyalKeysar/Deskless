@@ -88,8 +88,8 @@ export class Settle {
 export const CRUISE = 50;     // meters per second
 export const BOOST = 98;
 export const SIZE = 5;        // the plane is a ball this big when it bumps into things
-const TURN = 58 * DEG;        // per second, at full bank
-const CLIMB = 46 * DEG;
+export const TURN = 58 * DEG; // per second, at full bank
+export const CLIMB = 46 * DEG;
 const ROLL_TIME = 0.95;
 const RING = 15;
 export const START = { x: 0, y: 62, z: 1230, heading: 0 };

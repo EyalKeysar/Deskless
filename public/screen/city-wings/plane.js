@@ -46,7 +46,20 @@ export function planeModel() {
   return model;
 }
 
-export function createPlane(scene, reduced) {
+// The same plane with its red parts in another colour.
+const RED = new THREE.Color(0xb5121b);
+function repaint(shape, color) {
+  const out = shape.clone();
+  const paint = new THREE.Color(color);
+  const c = out.attributes.color;
+  for (let i = 0; i < c.count; i++) {
+    if (Math.abs(c.getX(i) - RED.r) + Math.abs(c.getY(i) - RED.g) + Math.abs(c.getZ(i) - RED.b) < 0.02) c.setXYZ(i, paint.r, paint.g, paint.b);
+  }
+  return out;
+}
+
+// `paint` is the colour of the parts that are red on the first plane.
+export function createPlane(scene, reduced, { paint = null } = {}) {
   const plane = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BufferGeometry(), matte({ vertexColors: true }, { glow: 'totalEmissiveRadiance += diffuseColor.rgb * (0.08 + 0.2 * uNight);' }));
   const canopy = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhongMaterial({ color: 0x1d4a66, specular: 0xbfd8e8, shininess: 90, transparent: true, opacity: 0.55, depthWrite: false }));
@@ -55,10 +68,18 @@ export function createPlane(scene, reduced) {
   blades.position.copy(HUB);
   disc.position.copy(HUB);
   disc.position.z -= 0.05;
-  planeModel().then((shapes) => {
-    body.geometry = shapes.body;
-    canopy.geometry = shapes.canopy;
-    blades.geometry = shapes.blades;
+  let shapes = null, painted = null;
+  const dress = () => {
+    if (!shapes) return;
+    body.geometry.dispose();
+    body.geometry = painted === null ? shapes.body : repaint(shapes.body, painted);
+  };
+  planeModel().then((loaded) => {
+    shapes = loaded;
+    painted = paint;
+    dress();
+    canopy.geometry = loaded.canopy;
+    blades.geometry = loaded.blades;
   }, (err) => console.error('City Wings: the plane model did not load', err));
   // Red on the left wing tip, green on the right, white on the tail.
   const lamps = [[-5.8, -0.65, -0.6, 0xff3b30], [5.8, -0.65, -0.6, 0x3bff6a], [0, -0.33, 4.9, 0xffffff]].map(([x, y, z, color]) => {
@@ -80,11 +101,26 @@ export function createPlane(scene, reduced) {
   const bits = makeBits(scene);
   let wobble = 0;
 
+  let shown = true;
   return {
     plane,
     trails,
     bits,
     wobble() { wobble = 1; },
+    paint(color) {
+      if (color === paint && shapes) return;
+      paint = color;
+      painted = color;
+      dress();
+    },
+    // Hides the plane, its shadow and its trails.
+    show(on) {
+      if (shown === on) return;
+      shown = on;
+      plane.visible = shadow.visible = on;
+      for (const t of trails) { t.clear(); t.mesh.visible = on; }
+    },
+    get shown() { return shown; },
     update(flight, dt, night) {
       const roll = flight.roll ? flight.roll.way * ease(flight.roll.t) * PI * 2 : 0;
       wobble *= exp(-dt * 3.2);
@@ -98,7 +134,7 @@ export function createPlane(scene, reduced) {
 
       const low = flight.below();
       const high = flight.y - low;
-      shadow.visible = high < 120;
+      shadow.visible = shown && high < 120;
       shadow.position.set(flight.x, low + 0.35, flight.z);
       shadow.rotation.y = -flight.heading;
       shadow.scale.set(cos((flight.bank * PI) / 180) * 0.6 + 0.5, 1, 1.1);
@@ -106,7 +142,7 @@ export function createPlane(scene, reduced) {
 
       plane.updateMatrixWorld();
       const strong = Math.min(1, Math.max(0, abs(flight.turning) - 0.45) * 1.6 + flight.boost * 0.7 + (flight.roll ? 1 : 0));
-      for (const trail of trails) trail.update(plane, strong, dt);
+      if (shown) for (const trail of trails) trail.update(plane, strong, dt);
       bits.update(dt);
     },
   };
@@ -114,7 +150,7 @@ export function createPlane(scene, reduced) {
 const ease = (t) => t * t * (3 - 2 * t);
 
 let dot = null;
-function softDot() {
+export function softDot() {
   if (dot) return dot;
   const el = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
   const pen = el.getContext('2d');
@@ -147,6 +183,7 @@ function makeTrail(scene, tip) {
   const at = new THREE.Vector3();
   let wait = 0;
   return {
+    mesh,
     clear() { spots.length = 0; },
     update(plane, strong, dt) {
       at.copy(tip).applyMatrix4(plane.matrixWorld);
