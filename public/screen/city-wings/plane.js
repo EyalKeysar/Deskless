@@ -1,80 +1,84 @@
-// Draws the toy plane, its pilot, its shadow, the trails behind its wings, and
-// the bits that fly around when it bumps into something.
+// Draws the plane, its shadow, the trails behind its wings, and the bits that
+// fly around when it bumps into something. The plane itself is a model made
+// in a CAD program (models/city-wings-plane.sc in the repository), loaded from
+// plane.glb.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glue, many, matte } from './world.js';
 
 const { PI, abs, cos, exp, sin } = Math;
-const RED = 0xe2483c, CREAM = 0xfdf4e3, YELLOW = 0xf7bd2f, DARK = 0x2b3f4a;
 
-// Wings with round ends, flat in x and z.
-function wing(span, deep, thick) {
-  const s = new THREE.Shape();
-  const r = deep / 2, w = span / 2 - r;
-  s.moveTo(-w, -r).lineTo(w, -r).absarc(w, 0, r, -PI / 2, PI / 2, false).lineTo(-w, r).absarc(-w, 0, r, PI / 2, PI * 1.5, false);
-  return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2, curveSegments: 8 }).rotateX(PI / 2);
-}
+// The model is in metres with the nose to +x. In the game it points to -z, is
+// 11.5 times bigger, and its wheels stand 2.5 below its middle.
+const SIZE = 11.5;
+const PLACE = new THREE.Matrix4().makeTranslation(0, -0.0615 * SIZE, 0.06 * SIZE)
+  .multiply(new THREE.Matrix4().makeScale(SIZE, SIZE, SIZE))
+  .multiply(new THREE.Matrix4().makeRotationY(PI / 2));
+// Where the propeller turns.
+const HUB = new THREE.Vector3(0, -0.0615 * SIZE, -0.338 * SIZE);
+const GLASS = 'Canopy', BLADES = ['Blade', 'Blade (2)'];
 
-// It points to -z, like a camera.
-export function planeShape() {
-  const around = (points, n = 20) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), n).rotateX(-PI / 2);
-  const ball = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
-  const struts = [-1, 1].flatMap((side) => [-0.5, 0.7].map((z) => [new THREE.CylinderGeometry(0.09, 0.09, 2.5, 6), DARK, side * 3.9, 0.55, z - 0.9]));
-  const wheels = [-1, 1].flatMap((side) => [
-    [new THREE.CylinderGeometry(0.55, 0.55, 0.34, 14).rotateZ(PI / 2), DARK, side * 1.2, -1.95, -1.6],
-    [new THREE.CylinderGeometry(0.24, 0.24, 0.38, 10).rotateZ(PI / 2), CREAM, side * 1.2, -1.95, -1.6],
-    [new THREE.CylinderGeometry(0.1, 0.1, 1.4, 6), DARK, side * 0.85, -1.35, -1.5, 0, 0, side * 0.5],
-  ]);
-  return glue([
-    [around([[0.05, -5.6], [0.35, -5.4], [0.62, -3.6], [0.98, -1.2], [1.16, 0.8], [1.2, 2.2], [1.2, 2.4]]), RED],
-    [around([[1.2, 2.4], [1.26, 2.6], [1.24, 3.4], [1, 3.9], [0.5, 4.05], [0.01, 4.05]]), CREAM],
-    [around([[0.42, 4], [0.36, 4.4], [0.14, 4.75], [0.01, 4.8]]), YELLOW],
-    [wing(11, 2, 0.2), CREAM, 0, 1.9, -1], [wing(10.2, 1.9, 0.2), RED, 0, -0.55, -0.8],
-    ...[-1, 1].map((side) => [wing(2.3, 2.02, 0.23), RED, side * 4.36, 1.915, -1]), // red ends on the top wing
-    [wing(4.4, 1.3, 0.14), RED, 0, 0.35, 4.7],
-    [wing(2.3, 1.5, 0.14).rotateZ(PI / 2), CREAM, 0.07, 0.75, 4.8],
-    ...struts, ...wheels,
-    [new THREE.TorusGeometry(0.72, 0.12, 6, 18).rotateX(PI / 2), DARK, 0, 1.02, 0.7],
-    // The pilot is a rubber duck.
-    [ball(0.72), YELLOW, 0, 1.75, 0.7], [ball(0.6), YELLOW, 0, 1.1, 0.8],
-    [ball(0.28, 10, 6).scale(1.3, 0.5, 1.2), 0xf08a2c, 0, 1.62, 0],
-    [new THREE.TorusGeometry(0.2, 0.07, 6, 14), DARK, -0.25, 1.95, 0.08], [new THREE.TorusGeometry(0.2, 0.07, 6, 14), DARK, 0.25, 1.95, 0.08],
-    [new THREE.TorusGeometry(0.7, 0.07, 6, 18).rotateX(PI / 2), DARK, 0, 1.95, 0.7],
-  ]);
+// Loads the model once: { body, canopy, blades } are shapes with colours, and
+// `parked` is all of it in one shape, for the planes that stand still.
+let model = null;
+export function planeModel() {
+  model ??= new GLTFLoader().loadAsync(new URL('./plane.glb', import.meta.url).href).then(({ scene }) => {
+    scene.updateMatrixWorld(true);
+    const parts = { body: [], canopy: [], blades: [] };
+    scene.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      let name = mesh.name;
+      for (let up = mesh; up && !name; up = up.parent) name = up.name;
+      for (let up = mesh; up; up = up.parent) if (up.name === GLASS || BLADES.includes(up.name)) name = up.name;
+      const shape = mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(PLACE, mesh.matrixWorld));
+      const part = name === GLASS ? 'canopy' : BLADES.includes(name) ? 'blades' : 'body';
+      if (part === 'blades') shape.translate(-HUB.x, -HUB.y, -HUB.z);
+      parts[part].push([shape, mesh.material.color]);
+    });
+    const blades = glue(parts.blades);
+    return {
+      body: glue(parts.body),
+      canopy: glue(parts.canopy),
+      blades,
+      parked: glue([...parts.body, [blades, 0x1e1e1e, HUB.x, HUB.y, HUB.z], ...parts.canopy.map(([shape]) => [shape, 0x1d3a4f])]),
+    };
+  });
+  return model;
 }
 
 export function createPlane(scene, reduced) {
   const plane = new THREE.Group();
-  const body = new THREE.Mesh(planeShape(), matte({ vertexColors: true, side: THREE.DoubleSide }, { glow: 'totalEmissiveRadiance += diffuseColor.rgb * (0.08 + 0.2 * uNight);' }));
-  const blades = new THREE.Mesh(glue([[new THREE.BoxGeometry(4.4, 0.34, 0.1), DARK], [new THREE.BoxGeometry(0.34, 4.4, 0.1), DARK]]), matte({ vertexColors: true, transparent: true, opacity: 0.3 }));
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.25, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
-  blades.position.z = disc.position.z = -4.35;
-  // The duck's scarf flaps behind it.
-  const scarf = [0, 1, 2].map((i) => {
-    const bit = new THREE.Mesh(new THREE.BoxGeometry(0.42 - i * 0.05, 0.08, 0.75).translate(0, 0, 0.36), matte({ color: i % 2 ? CREAM : 0x3f8fd0 }));
-    bit.position.z = 0.7;
-    return bit;
-  });
-  scarf[0].position.set(0, 1.2, 1.3);
-  scarf[0].add(scarf[1]);
-  scarf[1].add(scarf[2]);
-  const lamps = [[-5.5, 1.9, -1, 0xff3b30], [5.5, 1.9, -1, 0x3bff6a], [0, 1.95, 5.5, 0xffffff]].map(([x, y, z, color]) => {
+  const body = new THREE.Mesh(new THREE.BufferGeometry(), matte({ vertexColors: true }, { glow: 'totalEmissiveRadiance += diffuseColor.rgb * (0.08 + 0.2 * uNight);' }));
+  const canopy = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhongMaterial({ color: 0x1d4a66, specular: 0xbfd8e8, shininess: 90, transparent: true, opacity: 0.55, depthWrite: false }));
+  const blades = new THREE.Mesh(new THREE.BufferGeometry(), matte({ vertexColors: true }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  blades.position.copy(HUB);
+  disc.position.copy(HUB);
+  disc.position.z -= 0.05;
+  planeModel().then((shapes) => {
+    body.geometry = shapes.body;
+    canopy.geometry = shapes.canopy;
+    blades.geometry = shapes.blades;
+  }, (err) => console.error('City Wings: the plane model did not load', err));
+  // Red on the left wing tip, green on the right, white on the tail.
+  const lamps = [[-5.8, -0.65, -0.6, 0xff3b30], [5.8, -0.65, -0.6, 0x3bff6a], [0, -0.33, 4.9, 0xffffff]].map(([x, y, z, color]) => {
     const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ color, map: softDot(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     lamp.position.set(x, y, z);
     lamp.scale.setScalar(x ? 2.2 : 1.1);
     return lamp;
   });
-  plane.add(body, blades, disc, scarf[0], ...lamps);
+  plane.add(body, canopy, blades, disc, ...lamps);
   scene.add(plane);
 
   // Its shadow, straight below.
   const flatShape = new THREE.Shape();
-  flatShape.moveTo(-0.9, -4).lineTo(0.9, -4).lineTo(1.1, -2).lineTo(5.4, -2).lineTo(5.6, -0.2).lineTo(1, 0.1).lineTo(0.5, 4).lineTo(2.1, 4.2).lineTo(2.1, 5.2).lineTo(-2.1, 5.2).lineTo(-2.1, 4.2).lineTo(-0.5, 4).lineTo(-1, 0.1).lineTo(-5.6, -0.2).lineTo(-5.4, -2).lineTo(-1.1, -2);
+  flatShape.moveTo(0, -4.4).lineTo(0.55, -4.2).lineTo(0.69, -1.4).lineTo(5.65, -1).lineTo(5.8, -0.6).lineTo(5.65, 0.9).lineTo(0.66, 0.9).lineTo(0.4, 3.7).lineTo(2.07, 3.8).lineTo(2, 4.9).lineTo(-2, 4.9).lineTo(-2.07, 3.8).lineTo(-0.4, 3.7).lineTo(-0.66, 0.9).lineTo(-5.65, 0.9).lineTo(-5.8, -0.6).lineTo(-5.65, -1).lineTo(-0.69, -1.4).lineTo(-0.55, -4.2);
   const shadow = new THREE.Mesh(new THREE.ShapeGeometry(flatShape).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0x10202a, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   scene.add(shadow);
 
-  const trails = [-5.5, 5.5].map((x) => makeTrail(scene, new THREE.Vector3(x, 1.9, -0.4)));
+  const trails = [-5.8, 5.8].map((x) => makeTrail(scene, new THREE.Vector3(x, -0.65, -0.2)));
   const bits = makeBits(scene);
-  let wobble = 0, scarfTime = 0;
+  let wobble = 0;
 
   return {
     plane,
@@ -90,8 +94,6 @@ export function createPlane(scene, reduced) {
       plane.scale.set(1 + shake * 0.18, 1 - shake * 0.18, 1 + shake * 0.12);
       blades.rotation.z += dt * (30 + flight.boost * 25);
       disc.material.opacity = 0.14 + flight.boost * 0.08;
-      scarfTime += dt * (9 + flight.boost * 9);
-      scarf.forEach((bit, i) => bit.rotation.set(sin(scarfTime - i * 1.1) * 0.35, sin(scarfTime * 0.7 - i) * 0.3, 0));
       lamps.forEach((lamp, i) => { lamp.material.opacity = night * (i < 2 || sin(flight.time * 5) > 0.4 ? 1 : 0.1); });
 
       const low = flight.below();

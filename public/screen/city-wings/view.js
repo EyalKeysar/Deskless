@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { AIRFIELD, WATER, ground } from './city.js';
 import { makeGround, paintGround, SIZE as GROUND } from './ground.js';
 import { makeMoving } from './moving.js';
-import { createPlane, planeShape } from './plane.js';
+import { createPlane, planeModel } from './plane.js';
 import { makeScenery, uScreen } from './scenery.js';
 import { air, createWorld, makeWater, many, matte } from './world.js';
 
@@ -26,7 +26,9 @@ export function createView(renderer, city, { reduced = false } = {}) {
 
   const toy = createPlane(scene, reduced);
   // Two more of them are parked on the little airfield.
-  scene.add(many(planeShape(), matte({ vertexColors: true, side: THREE.DoubleSide }), [-30, 25, 95], (o, z) => { o.position.set(AIRFIELD.x - 34, 2.7, z); o.rotation.y = -PI / 2 + z * 0.004; }));
+  const parked = many(new THREE.BufferGeometry(), matte({ vertexColors: true }), [-30, 25, 95], (o, z) => { o.position.set(AIRFIELD.x - 34, 2.7, z); o.rotation.y = -PI / 2 + z * 0.004; });
+  planeModel().then((shapes) => { parked.geometry = shapes.parked; }, () => {});
+  scene.add(parked);
 
   // Rings: golden, and they pop when you fly through.
   const pops = city.rings.map(() => 0);

@@ -60,6 +60,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary',
 };
 
 // `mounts` maps URL prefixes to folders; the first matching prefix wins.

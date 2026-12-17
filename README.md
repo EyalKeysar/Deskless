@@ -92,7 +92,7 @@ In **City Wings** you hold the phone like a small toy plane and fly around a cit
 tip it to climb or dive, and hold the big pad to go faster. There is nothing to lose: buildings are bouncy. There are
 bridges to fly under, golden rings, 14 things to find, and day, sunset and night to fly in.
 
-<img src="docs/city-wings.jpg" width="640" alt="City Wings: a red toy plane with a duck at the controls flies over the city">
+<img src="docs/city-wings.jpg" width="640" alt="City Wings: a white and red plane flies down the river toward a red bridge">
 
 In **Skipping Stones** the phone is a flat stone. Hold it flat and still to get ready, then pull
 back and flick it across, like skipping a stone over a lake, with either hand. A gentle flick is
@@ -125,6 +125,9 @@ The **motion test** shows how the phone is being held.
 - `public/screen/safe-hands.js` has the rules of Safe Hands, `safe-hands-view.js` the drawing and
   `safe-hands-page.js` the menus, text and sounds
 - `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds
+- `models` has the City Wings plane as a CAD model: `city-wings-plane.sc` for SolidCraft, `city-wings-plane.step`
+  for other CAD programs, and `city-wings-plane.json`, the steps that build it. The game draws
+  `public/screen/city-wings/plane.glb`, a mesh exported from it
 - `public/screen/skipping-throw.js` reads a stone throw from the phone's angles, `skipping-lake.js`
   has the lakes, the stone's flight and the turns, and `skipping-view.js` and `skipping-scenery.js`
   draw it. `skipping.js` puts it on the page
