@@ -141,7 +141,7 @@ screenWss.on('connection', (ws) => {
   send(ws, { t: 'phone', on: !!phone });
   ws.on('message', (data) => {
     const msg = parse(data);
-    if (msg?.t === 'playing') control.setPlaying(!!msg.on);
+    if (msg?.t === 'playing') control.setPlaying(!!msg.on, msg.game);
     if (msg?.t === 'fx') send(phone, msg);
   });
   ws.on('error', () => {});

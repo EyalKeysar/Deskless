@@ -17,6 +17,7 @@ let connectedOnce = false;
 let stopped = false;      // another phone took over, or the link is wrong
 let state = null;         // what the PC says the remote is doing
 let swingMode = false;
+let padInGame = false;    // this game uses the pad. In others a tight grip must not press it
 
 // --- Connection -------------------------------------------------------------
 
@@ -35,14 +36,15 @@ function showState(next) {
   if (next.playing) showSettings(false);
   if (swingMode !== next.playing) releaseAll();
   swingMode = next.playing;
+  padInGame = swingMode && !!next.game?.pad;
   document.body.classList.toggle('swing', swingMode);
   document.body.classList.toggle('paused', next.paused);
   $('[data-key=pause]').textContent = next.paused ? 'Resume' : 'Pause';
   $('#slow-btn').disabled = !next.ref;
   $('#slow-btn').setAttribute('aria-pressed', next.slow);
   $('#slow-state').textContent = next.slow ? 'On' : 'Off';
-  $('#pad-title').textContent = next.playing ? 'Swing!' : next.ref ? 'Click' : 'Tap here';
-  $('#pad-help').textContent = next.playing ? 'Grip the phone tight.'
+  $('#pad-title').textContent = next.playing ? next.game?.title ?? 'Swing!' : next.ref ? 'Click' : 'Tap here';
+  $('#pad-help').textContent = next.playing ? next.game?.help ?? 'Grip the phone tight.'
     : next.ref ? 'Hold to drag\nSlide ↕ to scroll\nSlide ↔ for arrow keys'
       : 'while pointing at the middle of your main screen';
 
@@ -160,6 +162,14 @@ function press(btn) {
   held.set(btn, () => { btn.classList.remove('down'); send({ t: 'b', k: key, d: 0 }); });
 }
 
+// In a game the pad is a plain button, and the page gets every press and release.
+function pressInGame() {
+  navigator.vibrate?.(12);
+  padEl.classList.add('touched');
+  send({ t: 'b', k: 'a', d: 1 });
+  held.set(padEl, () => { padEl.classList.remove('touched'); send({ t: 'b', k: 'a', d: 0 }); });
+}
+
 function release(btn) {
   held.get(btn)?.();
   held.delete(btn);
@@ -198,9 +208,10 @@ const pad = new Pad({
   },
 });
 padEl.addEventListener('pointerdown', (e) => {
-  if (busy() || swingMode) return;
+  if (busy() || (swingMode && !padInGame)) return;
   padTouch = e.pointerId;
   padEl.setPointerCapture(e.pointerId);
+  if (padInGame) { pressInGame(); return; }
   pad.down(e.clientX, e.clientY, e.timeStamp);
 });
 padEl.addEventListener('pointermove', (e) => { if (e.pointerId === padTouch) pad.move(e.clientX, e.clientY, e.timeStamp); });
@@ -208,6 +219,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   padEl.addEventListener(type, (e) => {
     if (e.pointerId !== padTouch) return;
     padTouch = null;
+    release(padEl); // only held in a game
     pad.up(e.timeStamp, type !== 'pointerup');
     if (type === 'pointerup' && !typing) goFullscreen();
   });

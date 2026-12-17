@@ -115,6 +115,20 @@ test('while paused or playing the PC is left alone', () => {
   assert.ok(cursor.x > 1400 && log.length === 0);
 });
 
+test('a game can say what the phone shows, until it ends', () => {
+  const { remote, log, press, ready } = setup();
+  ready();
+  const game = { title: 'Boost', help: 'Hold to fly faster', pad: true };
+  remote.setPlaying(true, game);
+  assert.deepEqual(remote.state.game, game);
+  press('a');
+  assert.equal(log.length, 0, 'the pad does not click');
+  remote.setPlaying(true, { ...game, title: 'Land' });
+  assert.equal(remote.state.game.title, 'Land');
+  remote.setPlaying(false, game);
+  assert.equal(remote.state.game, null);
+});
+
 // Where the cursor is seen on the physical monitors.
 const seen = (cursor, screen) => ({ x: (cursor.x - screen.x) * screen.level, y: (cursor.y - screen.y) * screen.level });
 
