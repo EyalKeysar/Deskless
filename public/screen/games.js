@@ -1,4 +1,5 @@
 import { safeHands } from './safe-hands-page.js';
+import { createCityWings } from './city-wings/page.js';
 
 // The motion games that plug in to the PC page, in the order of their tiles.
 // Each entry is a function that gets these tools:
@@ -33,4 +34,5 @@ import { safeHands } from './safe-hands-page.js';
 //   resize(width, height)        also called once at the start
 export const GAMES = [
   safeHands,
+  createCityWings,
 ];

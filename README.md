@@ -77,6 +77,12 @@ the clicks, turn on **Show clicks on the screen**.
 
 <img src="docs/safe-hands.jpg" width="640" alt="Safe Hands: the guard's light slides over the dial of a safe">
 
+In **City Wings** you hold the phone like a small toy plane and fly around a city, just for fun. Tilt it to turn,
+tip it to climb or dive, and hold the big pad to go faster. There is nothing to lose: buildings are bouncy. There are
+bridges to fly under, golden rings, 14 things to find, and day, sunset and night to fly in.
+
+<img src="docs/city-wings.jpg" width="640" alt="City Wings: a red toy plane with a duck at the controls flies over the city">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -87,6 +93,7 @@ the clicks, turn on **Show clicks on the screen**.
 - `public/screen/games.js` is where more games plug in
 - `public/screen/safe-hands.js` has the rules of Safe Hands, `safe-hands-view.js` the drawing and
   `safe-hands-page.js` the menus, text and sounds
+- `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top
