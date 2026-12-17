@@ -4,9 +4,6 @@ import { GAMES } from './games.js';
 import { Tennis } from './tennis.js';
 import { createLabView } from './lab-view.js';
 import { createTennisView } from './tennis-view.js';
-import { BestTimes, LiveWire } from './live-wire.js';
-import { COURSES } from './live-wire-courses.js';
-import { courseIcon, createLiveWireView } from './live-wire-view.js';
 import { play, unlockSound } from '/shared/sound.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -14,15 +11,12 @@ const $ = (sel) => document.querySelector(sel);
 const aim = new Aim(); // the server moves the cursor; here it only poses the 3D remote and racket
 const swings = new SwingDetector();
 const game = new Tennis();
-const wire = new LiveWire();
-const bestTimes = new BestTimes(() => localStorage);
 const held = new Set();
 const games = new Map(); // the ones that plug in, by id
 
 let view = 'home';
 let phoneOn = false;
 let wasOn = false;    // a phone has been connected since this page opened
-let mouseOnly = false; // playing Live Wire without a phone
 let ws = null;
 let bestSwing = 0;
 let readings = 0;
@@ -48,18 +42,15 @@ const sendPlaying = () => send({ t: 'playing', on: playing(), game: games.get(vi
 function setPhone(on) {
   phoneOn = on;
   wasOn ||= on;
-  if (on) mouseOnly = false;
   held.clear();
+  $('#pair').hidden = on;
   $('#pair-title').textContent = wasOn ? 'Phone disconnected. Scan to reconnect.' : 'Scan this with your phone';
   refreshOverlays();
 }
 
 function refreshOverlays() {
-  $('#pair').hidden = phoneOn || mouseOnly;
   $('#calibrate').hidden = !phoneOn || aim.centered;
-  if (covered()) wire.lift('phone'); // what covers the page says why
 }
-const covered = () => !$('#pair').hidden || !$('#calibrate').hidden;
 
 function showLink(links, chosen) {
   $('#qr').innerHTML = chosen.qr; // made by our own server
@@ -91,9 +82,9 @@ function onMessage(msg) {
     games.get(view)?.motion?.(msg.s);
   } else if (msg.t === 'b') {
     if (msg.k === 'a' && playing()) games.get(view)?.pad?.(!!msg.d);
+    games.get(view)?.button?.(msg.k, !!msg.d);
     if (msg.d) held.add(msg.k); else held.delete(msg.k);
     if (msg.d && msg.k === 'home' && playing()) go('home');
-    if (msg.d && msg.k === 'center') wire.lift('center'); // the cursor is about to jump
   }
 }
 
@@ -130,8 +121,6 @@ function go(next) {
   games.get(next)?.enter?.();
   document.body.dataset.view = next;
   if (next === 'tennis') { game.reset(); showTennisMenu('Tennis', 'Your player runs for you. Swing when the ring closes on the ball: early sends it left, late sends it right. Hold your phone tight, there’s no wrist strap.', 'Play'); }
-  if (next === 'wire') showCourses(); else leaveCourse();
-  if (next === 'home') { mouseOnly = false; refreshOverlays(); }
   sendPlaying();
 }
 
@@ -203,111 +192,12 @@ function onGameEvent(event) {
   }
 }
 
-// Live Wire. The tip follows the cursor, so it works with the phone and with a mouse.
-const seconds = (time) => `${time.toFixed(2)} s`;
-
-function showCourses() {
-  leaveCourse();
-  $('#wire-courses').replaceChildren(...COURSES.map((course) => {
-    const btn = document.createElement('button');
-    const best = bestTimes.get(course.id);
-    btn.type = 'button';
-    btn.innerHTML = `${courseIcon(course)}<b>${course.name}</b><span>${best ? `Best: ${seconds(best)}` : 'Not finished yet'}</span>`; // all from our own files
-    btn.addEventListener('click', () => playCourse(course));
-    return btn;
-  }));
-  $('#wire-menu').hidden = false;
-}
-
-function leaveCourse() {
-  wire.quit();
-  wireView.show(null);
-  $('#wire-won').hidden = true;
-  $('#call').classList.remove('on');
-}
-
-function playCourse(course) {
-  wire.play(course);
-  wireView.show(wire.course);
-  const best = bestTimes.get(course.id);
-  $('#wire-name').textContent = course.name;
-  $('#wire-best').textContent = best ? `Best: ${seconds(best)}` : `${course.limit} seconds`;
-  $('#wire-menu').hidden = $('#wire-won').hidden = true;
-  $('#board').classList.add('playing');
-  if (wireView.scale < 0.5) call('A bigger window makes this easier', 2500);
-}
-
-function showWon(time) {
-  const { id } = wire.course;
-  const before = bestTimes.get(id);
-  const isBest = bestTimes.add(id, time);
-  const last = id === COURSES.at(-1).id;
-  $('#wire-won-title').textContent = isBest && before ? 'New best time!' : last ? 'You beat the last course!' : 'You made it!';
-  $('#wire-won-text').textContent = `${seconds(time)}, with ${seconds(wire.left)} left on the fuse.${before ? ` ${isBest ? 'Your best was' : 'Your best is'} ${seconds(before)}.` : ''}`;
-  $('#wire-best').textContent = `Best: ${seconds(bestTimes.get(id))}`;
-  $('#wire-next').hidden = last;
-  $('#board').classList.remove('playing');
-  // Let the win show before the panel covers it.
-  setTimeout(() => { if (wire.state === 'won' && wire.course.id === id) $('#wire-won').hidden = false; }, 1100);
-}
-
-$('#wire-back').addEventListener('click', showCourses);
-$('#wire-list').addEventListener('click', showCourses);
-$('#wire-again').addEventListener('click', () => playCourse(COURSES.find((c) => c.id === wire.course.id)));
-$('#wire-next').addEventListener('click', () => playCourse(COURSES[COURSES.findIndex((c) => c.id === wire.course.id) + 1]));
-$('#mouse-play').addEventListener('click', () => { mouseOnly = true; refreshOverlays(); go('wire'); });
-
-function followCursor(e) {
-  if (view !== 'wire' || covered()) return;
-  const all = e.getCoalescedEvents?.() ?? [];
-  for (const { clientX, clientY } of all.length ? all : [e]) wire.move(...wireView.toBoard(clientX, clientY));
-}
-addEventListener('pointermove', followCursor);
-document.documentElement.addEventListener('pointerleave', (e) => { followCursor(e); wire.lift('left'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) wire.lift('left'); });
-$('#board').addEventListener('contextmenu', (e) => e.preventDefault());
-
-const STOPPED = {
-  left: 'The cursor left the page',
-  size: 'The window changed size',
-  center: 'Re-centered',
-};
-const FAILED = { wall: 'Zap!', obstacle: 'Zap!', time: 'Out of time!' };
-
-function onWireEvent(event) {
-  if (event.type === 'armed') { fx(15, 'charge'); play('charge'); }
-  if (event.type === 'close') { fx(8, 'crackle'); play('crackle'); }
-  if (event.type === 'tick') { fx(12, 'tick'); play('tick'); }
-  if (event.type === 'start') $('#call').classList.remove('on');
-  if (event.type === 'lost' && STOPPED[event.why]) call(`${STOPPED[event.why]}. Go back to START`, 1800);
-  if (event.type === 'failed') {
-    fx([120, 40, 60], 'zap');
-    play('zap');
-    wireView.fail(event);
-    call(`${FAILED[event.why]} You got ${Math.round(event.progress * 100)}% of the way`, 1500);
-  }
-  if (event.type === 'won') {
-    fx([40, 60, 40, 60, 160], 'finish');
-    play('finish');
-    wireView.win(wire.tip);
-    showWon(event.time);
-  }
-}
-
-function showTime() {
-  const text = wire.left.toFixed(1);
-  if ($('#wire-time').textContent === text) return;
-  $('#wire-time').textContent = text;
-  $('#wire-time').classList.toggle('hurry', wire.state === 'running' && wire.left <= 10);
-}
-
 // --- Drawing ----------------------------------------------------------------
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#scene'), antialias: true, alpha: true });
 renderer.shadowMap.enabled = true;
 const labView = createLabView();
 const tennisView = createTennisView();
-const wireView = createLiveWireView($('#board'));
 const paint = $('#paint').getContext('2d');
 
 function resize() {
@@ -318,8 +208,6 @@ function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   }
-  wireView.resize(innerWidth, innerHeight, ratio);
-  wire.lift('size');
   $('#paint').width = innerWidth * ratio;
   $('#paint').height = innerHeight * ratio;
   paint.scale(ratio, ratio);
@@ -346,12 +234,11 @@ for (const create of GAMES) {
   addEventListener('resize', fit);
   fit();
 }
-$('.tiles').classList.toggle('many', $('.tiles').children.length > 3);
+$('.tiles').classList.toggle('many', $('.tiles').children.length > 2);
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
-  const passed = Math.max(0, (now - last) / 1000);
-  const dt = Math.min(0.05, passed);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   games.get(view)?.frame?.(dt, now);
   if (view === 'lab') {
@@ -362,11 +249,6 @@ renderer.setAnimationLoop((now) => {
     game.takeEvents().forEach(onGameEvent);
     tennisView.update(game, aim.sceneQuaternion(), dt);
     renderer.render(tennisView.scene, tennisView.camera);
-  } else if (view === 'wire') {
-    wire.update(Math.min(0.25, passed)); // closer to the real time, so a slow PC doesn't slow its clock
-    wire.takeEvents().forEach(onWireEvent);
-    showTime();
-    wireView.draw(wire, now, dt);
   }
 });
 

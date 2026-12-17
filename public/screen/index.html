@@ -11,9 +11,6 @@
 <body data-view="home">
   <canvas id="scene"></canvas>
   <canvas id="paint"></canvas>
-  <canvas id="board"></canvas>
-
-  <p id="call" role="status"></p>
 
   <section class="view home">
     <h1>Your phone controls this PC. Want to play?</h1>
@@ -30,21 +27,6 @@
           <circle cx="121" cy="32" r="9" fill="#e3ee4e"/>
         </svg>
         <span>Tennis</span>
-      </button>
-      <button type="button" data-go="wire">
-        <svg viewBox="0 0 160 100" aria-hidden="true">
-          <rect width="160" height="100" fill="#14404f"/>
-          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M26 74h44c24 0 14-46 38-46h26" stroke="#ffb52e" stroke-width="31"/>
-            <path d="M26 74h44c24 0 14-46 38-46h26" stroke="#071b23" stroke-width="25"/>
-            <path d="M85 54l29 38" stroke="#e2eef2" stroke-width="4"/>
-            <path d="M85 53l-7-4 1-6-8-3" stroke="#a8ecff" stroke-width="2.5"/>
-          </g>
-          <circle cx="26" cy="74" r="7" fill="#6fe3ff"/>
-          <circle cx="134" cy="28" r="7" fill="#3fe0a1"/>
-          <circle cx="85" cy="53" r="6" fill="#fff"/>
-        </svg>
-        <span>Live Wire</span>
       </button>
       <button type="button" data-go="lab">
         <svg viewBox="0 0 160 100" aria-hidden="true">
@@ -80,35 +62,13 @@
     <div class="score" aria-live="polite">
       <span>You</span><b id="score-you">0</b><i></i><b id="score-cpu">0</b><span>Computer</span>
     </div>
+    <p id="call" role="status"></p>
     <div id="tennis-menu" class="panel">
       <h2 id="tennis-title">Tennis</h2>
       <p id="tennis-text"></p>
       <div class="bar">
         <button type="button" id="tennis-play" class="primary">Play</button>
         <button type="button" data-go="home">Home</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="view wire">
-    <div class="wire-top">
-      <button type="button" id="wire-back">Courses</button>
-      <p><b id="wire-name"></b><span id="wire-best"></span></p>
-      <strong id="wire-time"></strong>
-    </div>
-    <div id="wire-menu">
-      <h1>Live Wire</h1>
-      <p>Put the tip on START to switch the power on, then follow the path to GOAL before the fuse burns down. Don’t touch the glowing walls.</p>
-      <div id="wire-courses"></div>
-      <div class="bar"><button type="button" data-go="home">Home</button></div>
-    </div>
-    <div id="wire-won" class="panel" hidden>
-      <h2 id="wire-won-title"></h2>
-      <p id="wire-won-text"></p>
-      <div class="bar">
-        <button type="button" id="wire-next" class="primary">Next course</button>
-        <button type="button" id="wire-again">Play again</button>
-        <button type="button" id="wire-list">Courses</button>
       </div>
     </div>
   </section>
@@ -132,7 +92,6 @@
           <li>Tap <b>Start</b>. An iPhone asks to use motion, so tap <b>Allow</b>. The first time, it also shows a few setup steps.</li>
         </ol>
         <p id="pair-url"></p>
-        <p id="pair-mouse">No phone at hand? <button type="button" id="mouse-play">Play Live Wire with the mouse</button></p>
         <div id="pair-other" hidden>
           <p>This PC is on more than one network. If the phone can’t open the link, try another address:</p>
           <div class="bar"></div>
