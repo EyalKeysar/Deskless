@@ -1,0 +1,111 @@
+[data-view=wings] footer { color: #fff; text-shadow: 0 1px 4px #0d2b38; }
+.wings { color: var(--ink); }
+
+/* The menu: settings on the left, things to find on the right. */
+.wings .panel {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 2.4em;
+  top: 50%; width: min(60em, 94vw); max-height: 94vh; overflow: auto; padding: 1.7em 2em; pointer-events: auto;
+}
+.wings .panel > h2, .wings .panel > p { grid-column: 1 / -1; }
+.wings .panel > p { margin: 0.4em 0 1em; }
+.wings fieldset { border: 0; padding: 0; margin: 0 0 0.9em; }
+.wings legend, .wings h3 { padding: 0; margin-bottom: 0.35em; font-size: 1em; font-weight: 600; }
+.wings .choice { display: flex; flex-wrap: wrap; gap: 0.6em; }
+.wings .choice button { min-height: 2.7em; padding: 0 1.1em; }
+.wings .choice button[aria-pressed=true] { background: var(--accent-ink); color: #fff; box-shadow: none; }
+.wings .choice button[aria-pressed=true]:is(:hover, :focus-visible) { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--accent); }
+.wings .go { margin-top: 1.2em; }
+.wings .go .primary { min-width: 9em; min-height: 3.4em; font-size: 1.1em; }
+.wings .finds { list-style: none; padding: 0; font-size: 0.94em; }
+.wings .finds li { padding: 0.16em 0 0.16em 1.8em; position: relative; color: var(--muted); }
+.wings .finds li::before { content: ''; position: absolute; left: 0; top: 0.42em; width: 1.05em; height: 1.05em; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line); }
+.wings .finds li.found { color: var(--ink); }
+.wings .finds li.found::before { content: '✓'; box-shadow: none; background: #f2b632; color: #24414f; font: 700 0.75em/1.4 system-ui; width: 1.4em; height: 1.4em; text-align: center; }
+
+/* While flying */
+.wings .count { position: absolute; top: 22px; left: 26px; display: flex; gap: 1.3em; padding: 0.5em 1.2em; border-radius: 2em; background: #ffffffd9; }
+.wings .count b { font-variant-numeric: tabular-nums; }
+.wings .where, .wings .news { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity 0.4s; }
+.wings .where { top: 9%; color: #fff; font-size: 2em; font-weight: 600; text-shadow: 0 2px 12px #0d2b38b0, 0 1px 3px #0d2b3890; }
+.wings .news { top: 18%; }
+.wings .news span { display: inline-block; padding: 0.5em 1.4em; border-radius: 2em; background: #fffffff0; font-size: 1.25em; font-weight: 600; }
+.wings .on { opacity: 1; transition-duration: 0.1s; }
+.wings .tip { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 60vw; padding: 0.5em 1.4em; border-radius: 2em; background: #ffffffd9; text-align: center; }
+.wings .map { position: absolute; right: 26px; bottom: 60px; width: clamp(130px, 13vw, 210px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #ffffffd9; }
+.wings .map canvas { display: block; width: 100%; height: 100%; }
+.wings .map svg { position: absolute; left: 0; top: 0; width: 13%; margin: -6.5%; overflow: visible; }
+
+/* Hold it like this */
+.wings .hold { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 1.6em; width: min(40em, 92vw); padding: 1.3em 2em; background: #fffffff0; border-radius: 26px; }
+.wings .hold svg { width: 11em; flex: none; }
+.wings .hold p { margin-top: 0.4em; }
+.wings .hold .meter { margin-top: 0.9em; }
+.wings .hold .meter i { transition: none; }
+
+@media (max-width: 760px), (max-height: 420px) {
+  .wings .panel { grid-template-columns: minmax(0, 1fr); }
+  .wings .hold svg { width: 7em; }
+}
+@media (max-height: 760px) {
+  .wings .panel { padding: 1.1em 1.6em; font-size: 0.9em; }
+  .wings .finds li { padding-block: 0.08em; }
+  .wings .finds li::before { top: 0.3em; }
+}
+@media (prefers-reduced-motion: reduce) { .wings .where, .wings .news { transition: none; } }
+
+/* Fights: the menu */
+.wings .panel [hidden] { display: none; }
+.wings .second { display: flex; align-items: center; gap: 1.2em; margin: 0.2em 0 1em; padding: 0.8em; border-radius: 18px; background: #eef5f8; }
+.wings .second .qr { flex: none; width: 8.5em; aspect-ratio: 1; padding: 0.5em; background: #fff; border-radius: 10px; }
+.wings .second .qr svg { display: block; width: 100%; height: 100%; }
+.wings .second p { margin: 0.3em 0 0; font-size: 0.94em; }
+.wings .second.ready { background: #e3f4e6; }
+.wings .second.ready .qr { opacity: 0.35; }
+.wings .how ul { padding-left: 1.1em; margin: 0; }
+.wings .how li { margin: 0.35em 0; }
+.wings .go .primary:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.wings .hold .two { display: flex; align-items: center; gap: 0.8em; }
+.wings .hold .two .meter { flex: 1; }
+.wings .hold .two[hidden] { display: none; }
+.wings .result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(32em, 90vw); padding: 1.8em 2em; border-radius: 26px; background: #fff; text-align: center; pointer-events: auto; }
+.wings .result .go { justify-content: center; }
+
+/* Fights: in the air */
+.wings .score { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.55em; padding: 0.45em 1.3em; border-radius: 2em; background: #ffffffe6; white-space: nowrap; }
+.wings .score b { font-size: 1.45em; font-variant-numeric: tabular-nums; }
+.wings .score .dash { color: var(--muted); }
+.wings .score small { margin-left: 0.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wings .score .s0 { color: #b5121b; font-weight: 600; }
+.wings .score .s1 { color: #3b4450; font-weight: 600; }
+.wings.two .score .s1 { color: #1f5fc4; }
+.wings .hud { position: absolute; inset: 0; pointer-events: none; }
+.wings .hud[hidden] { display: none; }
+.wings .hud .life { position: absolute; top: 22px; left: 26px; display: flex; align-items: center; gap: 0.7em; padding: 0.45em 1em; border-radius: 2em; background: #ffffffd9; }
+.wings .hud .life i { display: block; width: 9em; height: 10px; border-radius: 5px; background: #d3e0e6; overflow: hidden; }
+.wings .hud .life b { display: block; height: 100%; background: #3fae5a; transform-origin: left; transition: transform 0.15s; }
+.wings .hud.low .life b { background: #e2483c; animation: wings-low 0.6s infinite alternate; }
+@keyframes wings-low { to { opacity: 0.45; } }
+.wings .hud .reticle, .wings .hud .foe, .wings .hud .arrow { position: absolute; left: 0; top: 0; }
+.wings .hud .reticle { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; box-shadow: 0 0 0 2px #ffffffd0, inset 0 0 0 2px #ffffffd0; }
+.wings .hud .reticle::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; }
+.wings .hud .hitmark { position: absolute; inset: -10px; opacity: 0; background:
+  linear-gradient(45deg, transparent 46%, #ffdf6b 46% 54%, transparent 54%),
+  linear-gradient(-45deg, transparent 46%, #ffdf6b 46% 54%, transparent 54%); }
+.wings .hud .hitmark.on { animation: wings-hit 0.25s ease-out; }
+@keyframes wings-hit { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(1.2); } }
+.wings .hud .foe { width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid #ff5a4f; border-radius: 8px; box-shadow: 0 0 6px #0006; }
+.wings .hud .foe::after { content: ''; position: absolute; left: 0; bottom: -8px; height: 4px; width: calc(100% * var(--life, 1)); background: #ff5a4f; border-radius: 2px; }
+.wings .hud .foe span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 12px; color: #fff; font-size: 0.85em; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 4px #000a; }
+.wings .hud .arrow { width: 0; height: 0; margin: -13px 0 0 -11px; border-left: 24px solid #ff5a4f; border-top: 13px solid transparent; border-bottom: 13px solid transparent; filter: drop-shadow(0 1px 3px #0008); }
+.wings .hud .big { position: absolute; top: 28%; left: 0; right: 0; margin: 0; text-align: center; color: #fff; font-size: 2.3em; font-weight: 700; text-shadow: 0 2px 14px #0d2b38c0, 0 1px 3px #0d2b38; opacity: 0; transition: opacity 0.3s; }
+.wings .hud.away::after { content: 'Player 2: pick up your phone'; position: absolute; top: 45%; left: 50%; right: 0; text-align: center; color: #fff; font-size: 1.4em; font-weight: 600; text-shadow: 0 2px 10px #000a; }
+.wings.two .hud[data-p="0"] .big { right: 50%; }
+.wings.two .hud[data-p="1"] .big { left: 50%; }
+.wings.two .hud[data-p="1"] .life { left: auto; right: 26px; flex-direction: row-reverse; }
+.wings.two .hud[data-p="1"] .foe { border-color: #ffb13b; }
+.wings.two .flying::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #ffffffd9; }
+.wings.two .tip { max-width: 44vw; }
+.wings .map .foe-dot { position: absolute; left: 0; top: 0; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: #3b4450; box-shadow: 0 0 0 2px #fff; }
+.wings .map .foe-dot[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .wings .hud .big { transition: none; } .wings .hud.low .life b { animation: none; } }
+.wings.two .score, .wings.two .tip { z-index: 1; }

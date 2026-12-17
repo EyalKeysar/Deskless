@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Aim, SwingDetector } from '/shared/motion.js';
+import { GAMES } from './games.js';
 import { Tennis } from './tennis.js';
 import { createLabView } from './lab-view.js';
 import { createTennisView } from './tennis-view.js';
@@ -9,12 +10,16 @@ import { play, unlockSound } from '/shared/sound.js';
 const $ = (sel) => document.querySelector(sel);
 
 const aim = new Aim(); // the server moves the cursor; here it only poses the 3D remote and racket
+const aim2 = new Aim(); // a second phone, in a game for two
 const swings = new SwingDetector();
 const game = new Tennis();
 const held = new Set();
+const games = new Map(); // the ones that plug in, by id
 
 let view = 'home';
 let phoneOn = false;
+let phone2On = false;
+let link = null;     // the pairing link shown, with the one for a second player
 let wasOn = false;    // a phone has been connected since this page opened
 let pairWanted = false; // the code is open to add another controller
 let ws = null;
@@ -41,8 +46,11 @@ function connect() {
 
 const send = (msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); };
 const fx = (buzz, sound) => send({ t: 'fx', buzz, sound });
-const playing = () => view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state);
-const sendPlaying = () => send({ t: 'playing', on: playing() });
+const playing = () => games.get(view)?.playing() ?? (view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state));
+const sendPlaying = () => {
+  send({ t: 'playing', on: playing(), game: games.get(view)?.phone });
+  send({ t: 'guest', game: games.get(view)?.phone2 ?? null });
+};
 
 function setOnline(on) {
   $('#link-state').textContent = on ? 'Online' : 'Offline';
@@ -73,6 +81,8 @@ function refreshOverlays() {
 }
 
 function showLink(links, chosen) {
+  link = chosen;
+  for (const g of games.values()) g.second?.();
   $('#qr').innerHTML = chosen.qr; // made by our own server
   $('#pair-url').textContent = chosen.url;
   $('#pair-other').hidden = links.length < 2;
@@ -86,8 +96,20 @@ function showLink(links, chosen) {
   }));
 }
 
+// A second phone only plays: what it sends goes to the game open now, and nowhere else.
+function onSecond(msg) {
+  const g = games.get(view);
+  if (msg.t === 'm') { aim2.update(msg.q, msg.s); g?.motion2?.(msg.s); }
+  if (msg.t === 'b') g?.button2?.(msg.k, !!msg.d);
+}
+
 function onMessage(msg) {
-  if (msg.t === 'info') {
+  if (msg.p === 2) {
+    onSecond(msg);
+  } else if (msg.t === 'phone2') {
+    phone2On = msg.on;
+    for (const g of games.values()) g.second?.();
+  } else if (msg.t === 'info') {
     showLink(msg.links, msg.links[0]);
   } else if (msg.t === 'state') {
     aim.ref = msg.ref;
@@ -105,7 +127,10 @@ function onMessage(msg) {
     aim.update(msg.q, msg.s);
     const swing = swings.update(msg.q, msg.s);
     if (swing && aim.centered) onSwing(swing);
+    games.get(view)?.motion?.(msg.s);
   } else if (msg.t === 'b') {
+    if (msg.k === 'a' && playing()) games.get(view)?.pad?.(!!msg.d);
+    games.get(view)?.button?.(msg.k, !!msg.d);
     if (msg.d) held.add(msg.k); else held.delete(msg.k);
     if (msg.d && msg.k === 'home' && playing()) go('home');
   }
@@ -132,12 +157,16 @@ function onSwing({ speed, strength }) {
     play('whiff');
   }
   if (view === 'tennis') game.swing(strength);
+  games.get(view)?.swing?.({ speed, strength });
 }
 
 // --- Views ------------------------------------------------------------------
 
 function go(next) {
+  games.get(view)?.leave?.();
   view = next;
+  for (const [id, { el }] of games) el.classList.toggle('on', id === next);
+  games.get(next)?.enter?.();
   document.body.dataset.view = next;
   if (next === 'tennis') { game.reset(); showTennisMenu('Tennis', 'Your player runs for you. Swing when the ring closes on the ball: early sends it left, late sends it right. Hold your phone tight, there’s no wrist strap.', 'Play'); }
   sendPlaying();
@@ -249,10 +278,37 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// The games that plug in. games.js says what they get and give.
+for (const create of GAMES) {
+  const second = {
+    aim: aim2,
+    on: () => phone2On,
+    fx: (buzz, sound) => send({ t: 'fx', p: 2, buzz, sound }),
+    link: () => (link?.qr2 ? { url: link.url2, qr: link.qr2 } : null), // the code a second phone scans
+  };
+  const added = create({ renderer, aim, fx, play, go, update: sendPlaying, ready: () => phoneOn && aim.centered, second });
+  games.set(added.id, added);
+  added.el.classList.add('view');
+  $('#calibrate').before(added.el); // with the other views, under the overlays
+  for (const btn of added.el.querySelectorAll('[data-go]')) btn.addEventListener('click', () => go(btn.dataset.go));
+  if (added.css) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: added.css }));
+
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.innerHTML = `${added.icon}<span>${added.name}</span>`; // from our own files
+  tile.addEventListener('click', () => go(added.id));
+  $('[data-go=lab]').before(tile);
+  const fit = () => added.resize?.(innerWidth, innerHeight);
+  addEventListener('resize', fit);
+  fit();
+}
+$('.tiles').classList.toggle('many', $('.tiles').children.length > 2);
+
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
+  games.get(view)?.frame?.(dt, now);
   if (view === 'lab') {
     labView.update(aim.sceneQuaternion(), held);
     renderer.render(labView.scene, labView.camera);

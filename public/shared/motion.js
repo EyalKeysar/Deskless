@@ -41,7 +41,7 @@ function aimAngles(q) {
 }
 
 // One Euro filter: smooths hand tremor when slow, stays quick when fast.
-class Smoother {
+export class Smoother {
   constructor(minCutoff = 1.6, beta = 9) { Object.assign(this, { minCutoff, beta }); this.reset(); }
   reset() { this.value = null; this.speed = 0; }
   next(raw, dt) {

@@ -30,11 +30,19 @@ const BACK = 3;            // degrees inside the edge that end a push
 
 const within = (area, p) => ({ x: clamp(p.x, area.left, area.right), y: clamp(p.y, area.top, area.bottom) });
 
+// Only the words and the one switch the phone's pad needs, kept short.
+export function padText(game) {
+  if (!game || typeof game !== 'object') return null;
+  const words = (s) => (typeof s === 'string' ? s.slice(0, 120) : undefined);
+  return { title: words(game.title), help: words(game.help), pad: game.pad === true };
+}
+
 export class RemoteControl {
   constructor(input, { spread = 18, onState = () => {}, now = () => performance.now() } = {}) {
     Object.assign(this, { input, onState, now });
     this.aim = new Aim(spread);
     this.playing = false;  // a swing game is on: leave the PC's cursor alone
+    this.game = null;      // what the phone's pad says and does in that game, if it's not the usual
     this.paused = false;
     this.typedAt = -Infinity;
     this.zoom = { level: 1, goal: 1, x: 0, y: 0, area: null }; // area: the monitor zoomed into
@@ -44,7 +52,7 @@ export class RemoteControl {
   }
 
   get state() {
-    return { t: 'state', ref: this.aim.ref, paused: this.paused, playing: this.playing, slow: this.aim.slow < 1, spread: this.aim.spread, zoom: Math.round(this.zoom.goal * 10) / 10 };
+    return { t: 'state', ref: this.aim.ref, paused: this.paused, playing: this.playing, game: this.game, slow: this.aim.slow < 1, spread: this.aim.spread, zoom: Math.round(this.zoom.goal * 10) / 10 };
   }
 
   get active() { return this.aim.centered && !this.paused && !this.playing; }
@@ -87,9 +95,11 @@ export class RemoteControl {
     this.onState();
   }
 
-  setPlaying(playing) {
-    if (playing === this.playing) return;
+  setPlaying(playing, game = null) {
+    const next = playing ? padText(game) : null;
+    if (playing === this.playing && JSON.stringify(next) === JSON.stringify(this.game)) return;
     this.playing = playing;
+    this.game = next;
     this.letGo();
     this.onState();
   }

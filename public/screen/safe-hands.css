@@ -1,0 +1,84 @@
+/* Safe Hands. A dark room, so light text on it. */
+.safe-hands {
+  --cream: #fbf3e2;
+  --brass: #ffcf70;
+  --danger: #ff6a52;
+  --glass: #0c141ee0;
+  color: var(--cream);
+  background: radial-gradient(ellipse at 50% 46%, transparent 52%, #03060ac0);
+}
+[data-view=safe-hands] footer { color: #cfd8e2; text-shadow: 0 1px 4px #000; }
+.safe-hands button { color: #24323c; }
+.safe-hands button.primary { background: var(--brass); color: #2a1c05; }
+.safe-hands button.primary:hover, .safe-hands button.primary:focus-visible { box-shadow: 0 0 0 3px #1a1206, 0 0 0 8px var(--brass); }
+
+/* Choosing a safe */
+.sh-menu { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 2vh; padding: 4vh 4vw 7vh; }
+.sh-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1em 2em; }
+.sh-top > div { padding: 1.1em 1.4em; border-radius: 24px; background: var(--glass); }
+.sh-top > div:first-child { max-width: 25em; }
+.sh-top p { margin-top: 0.5em; }
+.sh-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.8em; max-width: 22em; text-align: right; }
+.sh-side .bar { justify-content: flex-end; gap: 0.8em; }
+.sh-side p { margin: 0; font-size: 0.92em; }
+.sh-safes { display: grid; grid-template-columns: repeat(4, minmax(0, 15em)); justify-content: center; gap: 1.2em; }
+.sh-safes button { display: block; min-height: 0; padding: 0.9em 1.2em 1em; border-radius: 22px; text-align: left; line-height: 1.35; }
+.sh-safes b { display: block; font-size: 1.25em; }
+.sh-safes span { display: block; font-weight: 500; color: #4c5c66; }
+.sh-safes .sh-best { margin-top: 0.35em; font-weight: 600; color: #7a5200; font-variant-numeric: tabular-nums; }
+
+/* During a round */
+.sh-hud { position: absolute; top: 2.6vh; left: 0; right: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5em; padding: 0 3vw; }
+.sh-time, .sh-alarm { display: flex; align-items: center; gap: 0.7em; padding: 0.45em 1.1em; border-radius: 1.6em; background: var(--glass); justify-self: start; }
+.sh-time b { font-size: 1.9em; line-height: 1.2; min-width: 2.1ch; text-align: right; font-variant-numeric: tabular-nums; }
+.sh-time.low b { color: var(--danger); }
+.sh-alarm { justify-self: end; }
+.sh-alarm svg { width: 1.7em; height: 1.7em; flex: none; }
+.sh-alarm i { display: block; width: clamp(70px, 11vw, 190px); height: 0.8em; border-radius: 0.4em; background: #ffffff2b; overflow: hidden; }
+.sh-alarm i::before { content: ""; display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffcf70, #ff4f36); clip-path: inset(0 calc(100% - var(--alarm, 0) * 100%) 0 0 round 0.4em); }
+.sh-numbers { display: flex; gap: 0.5em; padding: 0.45em; border-radius: 18px; background: var(--glass); }
+.sh-numbers b { display: grid; place-items: center; width: 2.3em; height: 1.75em; border-radius: 10px; font-size: 1.55em; font-variant-numeric: tabular-nums; background: #ffffff14; color: #ffffff70; }
+.sh-numbers b.now { box-shadow: inset 0 0 0 3px var(--brass); color: var(--brass); }
+.sh-numbers b.set { background: #2c9c62; color: #fff; }
+
+.sh-call {
+  position: absolute; bottom: 8.5vh; left: 0; right: 0; width: fit-content; max-width: 92vw; margin: auto; padding: 0.35em 1.1em;
+  border-radius: 1em; background: var(--glass); text-align: center; font-size: 1.7em; font-weight: 600; line-height: 1.3;
+}
+.sh-call.warn { color: var(--brass); }
+.sh-call.freeze { background: #ffe9a8; color: #40260a; font-size: 2.5em; font-weight: 800; }
+.sh-call.bad { background: #c9301c; color: #fff; }
+.sh-call.good { background: #2c9c62; color: #fff; }
+
+/* How to hold the phone */
+.sh-hold { position: absolute; inset: 0; display: grid; place-items: center; background: #03060a9c; }
+.sh-hold > div { display: flex; align-items: center; gap: 2.6em; width: min(46em, 92vw); padding: 1.8em 2.4em; border-radius: 28px; background: #0c141ef2; }
+.sh-hold svg { width: clamp(150px, 26vh, 300px); flex: none; }
+.sh-hold h2 { color: var(--cream); }
+.sh-hold p { margin-top: 0.6em; font-size: 1.1em; }
+.sh-ring { fill: none; stroke: #ffffff22; stroke-width: 9; }
+.sh-ring.fill { stroke: var(--brass); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--held, 0) * 100); opacity: min(1, var(--held, 0) * 20); }
+
+/* After a round */
+.sh-end { position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); width: min(40em, 92vw); padding: 1.3em 1.8em 1.5em; border-radius: 26px; background: #0c141ef2; text-align: center; animation: sh-rise 0.35s ease-out; }
+.sh-end p { margin: 0.3em 0 1em; font-size: 1.1em; }
+.sh-end .bar { justify-content: center; }
+.sh-end .primary { min-height: 3.4em; padding: 0 2.2em; }
+@keyframes sh-rise { from { opacity: 0; transform: translate(-50%, 18px); } }
+
+@media (max-width: 900px) {
+  .sh-menu { background: #060a10d0; }
+  .sh-safes { grid-template-columns: repeat(2, minmax(0, 15em)); }
+  .sh-hold > div { flex-direction: column; text-align: center; gap: 1.2em; }
+}
+@media (max-width: 640px) {
+  .sh-side { align-items: flex-start; text-align: left; }
+  .sh-side .bar { justify-content: flex-start; }
+  .sh-hud { grid-template-columns: auto auto; justify-content: space-between; gap: 0.6em; }
+  .sh-numbers { grid-row: 2; grid-column: 1 / -1; justify-self: center; }
+}
+@media (max-height: 620px) {
+  .sh-menu { padding: 2vh 3vw 6vh; gap: 1vh; }
+  .sh-safes button { padding: 0.55em 1em 0.6em; }
+}
+@media (prefers-reduced-motion: reduce) { .sh-end { animation: none; } }

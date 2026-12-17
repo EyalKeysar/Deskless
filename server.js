@@ -13,6 +13,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import QRCode from 'qrcode';
 import { makeCertificate, stillGood } from './certificate.js';
 import { RemoteControl } from './remote-control.js';
+import { SECOND, fromGuest, guestState, seatOf } from './second-phone.js';
 import { windowsInput } from './windows-input.js';
 import { Players } from './players.js';
 
@@ -61,6 +62,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary',
 };
 
 // `mounts` maps URL prefixes to folders; the first matching prefix wins.
@@ -88,7 +90,9 @@ if (!ips.length) { console.error('This PC is not connected to a network, so a ph
 const identity = await loadIdentity(routerIps.length ? routerIps : ips);
 const links = await Promise.all(ips.map(async (ip) => {
   const url = `https://${ip}:${PHONE_PORT}/#${identity.token}`;
-  return { ip, url, qr: await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) };
+  const url2 = url + SECOND; // for a second player
+  const qr = (u) => QRCode.toString(u, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
+  return { ip, url, qr: await qr(url), url2, qr2: await qr(url2) };
 }));
 
 const pub = (dir) => path.join(ROOT, 'public', dir);
@@ -111,6 +115,7 @@ const phoneServer = https.createServer({ key: identity.key, cert: identity.cert 
 const screens = new Set();
 const players = new Players({ spread: readData('settings.json').spread });
 let main = null;       // the player moving the real cursor
+let guestGame = null;  // what the second player's pad says in a game for two, or null
 
 const send = (ws, msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 const toScreens = (msg) => { for (const s of screens) send(s, msg); };
@@ -125,10 +130,17 @@ const control = new RemoteControl(windowsInput, {
 process.on('exit', () => control.letGo()); // never leave a mouse button stuck down
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(0));
 
-// An extra controller only points at the console page, so most of the state is fixed.
+// The first player after the main one is "player 2" in a game for two.
+const second = () => players.all.find((p) => p !== main) ?? null;
+const inGameForTwo = (player) => guestGame !== null && player === second();
+
+// An extra controller points at the console page, so most of its state is fixed.
+// In a game for two the second player gets that game's pad instead.
 function sendGuestState(player) {
   const { aim } = player;
-  send(player.ws, { t: 'state', ref: aim.ref, paused: false, playing: control.playing, slow: false, spread: aim.spread, zoom: 1, n: player.n, color: player.color, main: false });
+  const who = { n: player.n, color: player.color, main: false };
+  if (inGameForTwo(player)) { send(player.ws, { ...guestState(guestGame), ...who }); return; }
+  send(player.ws, { t: 'state', ref: aim.ref, paused: false, playing: false, slow: false, spread: aim.spread, zoom: 1, ...who });
 }
 
 const sendPlayers = () => toScreens({ t: 'players', players: players.summary() });
@@ -141,6 +153,7 @@ function pickMain() {
     if (main) control.useAim(main.aim); else control.letGo();
     toScreens({ t: 'phone', on: !!main });
   }
+  toScreens({ t: 'phone2', on: !!second() });
   for (const player of players.all) if (player !== main) sendGuestState(player);
   control.onState();
   sendPlayers();
@@ -161,11 +174,17 @@ screenWss.on('connection', (ws) => {
   send(ws, { t: 'info', links });
   send(ws, control.state);
   send(ws, { t: 'phone', on: !!main });
+  send(ws, { t: 'phone2', on: !!second() });
   send(ws, { t: 'players', players: players.summary() });
   ws.on('message', (data) => {
     const msg = parse(data);
-    if (msg?.t === 'playing') control.setPlaying(!!msg.on);
-    if (msg?.t === 'fx') send(main?.ws, msg);
+    if (msg?.t === 'playing') control.setPlaying(!!msg.on, msg.game);
+    if (msg?.t === 'fx') send((msg.p === 2 ? second() : main)?.ws, { t: 'fx', buzz: msg.buzz, sound: msg.sound });
+    if (msg?.t === 'guest') {
+      guestGame = msg.game ?? null;
+      const player = second();
+      if (player) sendGuestState(player);
+    }
   });
   ws.on('error', () => {});
   ws.on('close', () => { screens.delete(ws); if (!screens.size) control.setPlaying(false); });
@@ -175,7 +194,8 @@ const validQuaternion = (q) => Array.isArray(q) && q.length === 4 && q.every(Num
 const validId = (s) => typeof s === 'string' && s.length > 0 && s.length <= 64;
 
 function hello(ws, msg) {
-  if (!sameToken(msg.token)) { ws.close(4001, 'bad token'); return; }
+  // The second player's own code still works: any phone just takes the next free seat.
+  if (!seatOf(msg.token, sameToken)) { ws.close(4001, 'bad token'); return; }
   const player = players.join(validId(msg.device) ? msg.device : String(msg.sid));
   if (!player) { ws.close(4003, 'full'); return; }
   clearTimeout(ws.helloTimer);
@@ -193,8 +213,14 @@ function hello(ws, msg) {
   pickMain();
 }
 
-// Extra controllers point at the console page and press its buttons.
+// Extra controllers point at the console page and press its buttons. The
+// second one is also player 2 in games for two.
 function guestMessage(player, msg) {
+  if (player === second()) {
+    const out = fromGuest(msg);
+    if (out) toScreens(out);
+    if (guestGame !== null) return; // its tilt and pad belong to the game now
+  }
   const { aim } = player;
   if (msg.t === 'm' && validQuaternion(msg.q) && Number.isFinite(msg.s)) {
     const screen = windowsInput.mainScreen();
