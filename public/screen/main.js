@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Aim, SwingDetector } from '/shared/motion.js';
+import { GAMES } from './games.js';
 import { Tennis } from './tennis.js';
 import { createLabView } from './lab-view.js';
 import { createTennisView } from './tennis-view.js';
@@ -16,6 +17,7 @@ const game = new Tennis();
 const wire = new LiveWire();
 const bestTimes = new BestTimes(() => localStorage);
 const held = new Set();
+const games = new Map(); // the ones that plug in, by id
 
 let view = 'home';
 let phoneOn = false;
@@ -40,8 +42,8 @@ function connect() {
 
 const send = (msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg)); };
 const fx = (buzz, sound) => send({ t: 'fx', buzz, sound });
-const playing = () => view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state);
-const sendPlaying = () => send({ t: 'playing', on: playing() });
+const playing = () => games.get(view)?.playing() ?? (view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state));
+const sendPlaying = () => send({ t: 'playing', on: playing(), game: games.get(view)?.phone });
 
 function setPhone(on) {
   phoneOn = on;
@@ -86,7 +88,9 @@ function onMessage(msg) {
     aim.update(msg.q, msg.s);
     const swing = swings.update(msg.q, msg.s);
     if (swing && aim.centered) onSwing(swing);
+    games.get(view)?.motion?.(msg.s);
   } else if (msg.t === 'b') {
+    if (msg.k === 'a' && playing()) games.get(view)?.pad?.(!!msg.d);
     if (msg.d) held.add(msg.k); else held.delete(msg.k);
     if (msg.d && msg.k === 'home' && playing()) go('home');
     if (msg.d && msg.k === 'center') wire.lift('center'); // the cursor is about to jump
@@ -114,12 +118,16 @@ function onSwing({ speed, strength }) {
     play('whiff');
   }
   if (view === 'tennis') game.swing(strength);
+  games.get(view)?.swing?.({ speed, strength });
 }
 
 // --- Views ------------------------------------------------------------------
 
 function go(next) {
+  games.get(view)?.leave?.();
   view = next;
+  for (const [id, { el }] of games) el.classList.toggle('on', id === next);
+  games.get(next)?.enter?.();
   document.body.dataset.view = next;
   if (next === 'tennis') { game.reset(); showTennisMenu('Tennis', 'Your player runs for you. Swing when the ring closes on the ball: early sends it left, late sends it right. Hold your phone tight, there’s no wrist strap.', 'Play'); }
   if (next === 'wire') showCourses(); else leaveCourse();
@@ -320,11 +328,32 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// The games that plug in. games.js says what they get and give.
+for (const create of GAMES) {
+  const added = create({ renderer, aim, fx, play, go, update: sendPlaying, ready: () => phoneOn && aim.centered });
+  games.set(added.id, added);
+  added.el.classList.add('view');
+  $('footer').before(added.el);
+  for (const btn of added.el.querySelectorAll('[data-go]')) btn.addEventListener('click', () => go(btn.dataset.go));
+  if (added.css) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: added.css }));
+
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.innerHTML = `${added.icon}<span>${added.name}</span>`; // from our own files
+  tile.addEventListener('click', () => go(added.id));
+  $('[data-go=lab]').before(tile);
+  const fit = () => added.resize?.(innerWidth, innerHeight);
+  addEventListener('resize', fit);
+  fit();
+}
+$('.tiles').classList.toggle('many', $('.tiles').children.length > 3);
+
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const passed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(0.05, passed);
   last = now;
+  games.get(view)?.frame?.(dt, now);
   if (view === 'lab') {
     labView.update(aim.sceneQuaternion(), held);
     renderer.render(labView.scene, labView.camera);

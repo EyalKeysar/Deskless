@@ -47,6 +47,12 @@ button.primary:hover, button.primary:focus-visible { box-shadow: 0 0 0 3px #fff,
 .tiles svg { display: block; width: 100%; }
 .tiles span { display: block; padding: 0.6em; font-size: 1.35em; }
 
+/* With more games, two rows of smaller tiles. */
+.tiles.many button { width: min(19vw, 36vh); min-width: 160px; }
+.tiles.many span { font-size: 1.15em; }
+[data-view=home] .home:has(.many) { justify-content: safe center; gap: 3vh; overflow: auto; pointer-events: auto; }
+.view.on { display: block; }
+
 /* Motion test */
 .lab > .bar { position: absolute; top: 28px; left: 32px; }
 .readout { position: absolute; right: 40px; top: 28px; width: min(15em, 34vw); }
