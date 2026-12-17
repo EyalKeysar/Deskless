@@ -79,6 +79,14 @@ export class RemoteControl {
     this.onState();
   }
 
+  // Another phone takes over the real cursor, keeping its own idea of "forward".
+  useAim(aim) {
+    this.aim = aim;
+    this.paused = false;
+    this.letGo();
+    this.onState();
+  }
+
   setPlaying(playing) {
     if (playing === this.playing) return;
     this.playing = playing;
@@ -330,6 +338,7 @@ export class RemoteControl {
     if (key === 'minus') this.setSpread(this.aim.spread + 2);
     if (this.paused || this.playing) return;
     if (['enter', 'tab', 'escape'].includes(key)) { this.typedAt = this.now(); this.input.tap(key); }
+    if (['volumeup', 'volumedown', 'mute', 'play', 'next', 'previous'].includes(key)) this.input.tap(key);
     if (key in REPEAT_EVERY) this.startRepeat(key);
     if (key === 'back') this.input.back();
     if (key === 'windows') {

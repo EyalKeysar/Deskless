@@ -10,8 +10,10 @@ const SLIDE = 20; // pixels. Less than this is a tap
 // onWay(way) runs on letting go, or at once for directions listed in `atOnce`
 // onSideways(pixels)  if given, sliding sideways runs this all along instead
 // tapAfterHold        whether letting go after just holding still counts as a tap
-export function createSlideButton({ button, hints, ways, onWay, onSideways, onTap, onTouch, canStart, canSlide, atOnce = [], tapAfterHold = false }) {
-  let touch = null; // { id, x, y, timer, held, moved, sideways, way }
+// onHold(down)        if given, a thumb resting still holds the button down instead
+//                     of showing the directions: down true, then false on letting go
+export function createSlideButton({ button, hints, ways, onWay, onSideways, onTap, onTouch, onHold, canStart, canSlide, atOnce = [], tapAfterHold = false }) {
+  let touch = null; // { id, x, y, timer, held, holding, moved, sideways, way }
 
   // Shows only the named hints, or all that work now.
   function showHints(only) {
@@ -30,15 +32,16 @@ export function createSlideButton({ button, hints, ways, onWay, onSideways, onTa
 
   function end(letGo) {
     if (!touch) return;
-    const { timer, held, moved, way } = touch;
+    const { timer, held, holding, moved, way } = touch;
     clearTimeout(timer);
     choose(null);
     touch = null;
     hints.hidden = true;
     document.body.classList.remove('sliding');
     button.classList.remove('down');
+    if (holding) onHold(false);
     onTouch(false);
-    if (!letGo) return;
+    if (!letGo || holding) return;
     if (way && way !== 'sideways') onWay(way);
     else if (!moved && (!held || tapAfterHold)) onTap();
   }
@@ -49,16 +52,21 @@ export function createSlideButton({ button, hints, ways, onWay, onSideways, onTa
       if (!canSlide()) return;
       touch.held = true;
       navigator.vibrate?.(25);
+      if (onHold) {
+        touch.holding = true;
+        onHold(true);
+        return;
+      }
       showHints();
     }, HOLD_MS);
-    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, timer, held: false, moved: false, sideways: false, way: null };
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, timer, held: false, holding: false, moved: false, sideways: false, way: null };
     button.setPointerCapture(e.pointerId);
     button.classList.add('down');
     onTouch(true);
   });
 
   button.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== touch?.id) return;
+    if (e.pointerId !== touch?.id || touch.holding) return; // the thumb may drift while holding
     const [dx, dy] = [e.clientX - touch.x, e.clientY - touch.y];
     if (touch.sideways) {
       touch.x = e.clientX;
