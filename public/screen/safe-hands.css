@@ -67,6 +67,7 @@
 @keyframes sh-rise { from { opacity: 0; transform: translate(-50%, 18px); } }
 
 @media (max-width: 900px) {
+  .sh-menu { background: #060a10d0; }
   .sh-safes { grid-template-columns: repeat(2, minmax(0, 15em)); }
   .sh-hold > div { flex-direction: column; text-align: center; gap: 1.2em; }
 }

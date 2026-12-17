@@ -103,11 +103,15 @@ export function safeHands({ renderer, aim, fx, play, update, ready }) {
   let creakIn = 0;
   let lastSecond = 0;
   let clock = 0;
+  let lastFrame = null;   // page time of the last picture
 
   // Best times and the setting are kept in the browser, or only until the page
   // closes where that isn't allowed.
   let saved = { best: {}, show: false };
-  try { saved = { ...saved, ...JSON.parse(localStorage.getItem(SAVED)) }; } catch { /* private browsing */ }
+  try {
+    const stored = JSON.parse(localStorage.getItem(SAVED));
+    saved = { best: { ...stored?.best }, show: !!stored?.show };
+  } catch { /* private browsing, or something else wrote there */ }
   const save = () => { try { localStorage.setItem(SAVED, JSON.stringify(saved)); } catch { /* private browsing */ } };
 
   const playing = () => game.on && aim.centered;
@@ -178,27 +182,27 @@ export function safeHands({ renderer, aim, fx, play, update, ready }) {
 
   // Only the phone gives the clicks away, never this page.
   function click(fake, faint) {
-    if (fake) fx(FAKE, 'rattle'); else fx(CLICKS[faint], `latch${faint}`);
+    if (fake) fx(FAKE, 'safeRattle'); else fx(CLICKS[faint], `safeLatch${faint}`);
   }
 
   const say = (text, kind, time = 1.1) => { message = { text, kind, until: clock + time }; };
 
   function onEvent({ type, ...event }) {
-    if (type === 'step') fx(0, 'dial');
+    if (type === 'step') fx(0, 'safeDial');
     if (type === 'click') click(event.fake, game.safe.faint);
     if (type === 'set') {
-      fx([70, 50, 130], 'bolt');
-      play('bolt');
+      fx([70, 50, 130], 'safeBolt');
+      play('safeBolt');
       view.set();
       say('Got it!', 'good', 0.9);
     }
-    if (type === 'wrong') { fx([30, 40, 30, 40, 30], 'creak'); play('creak'); say('That was a false click', 'bad', 1.6); }
+    if (type === 'wrong') { fx([30, 40, 30, 40, 30], 'safeCreak'); play('safeCreak'); say('That was a false click', 'bad', 1.6); }
     if (type === 'heard') say('He heard that. He’s coming!', 'bad', 1.4);
     if (type === 'guard' && event.phase === 'coming') stepIn = 0;
-    if (type === 'caught') { fx(600, 'alarm'); play('alarm'); }
+    if (type === 'caught') { fx(600, 'safeAlarm'); play('safeAlarm'); }
     if (type === 'open') {
-      fx([80, 60, 80, 60, 350], 'treasure');
-      play('treasure');
+      fx([80, 60, 80, 60, 350], 'safeTreasure');
+      play('safeTreasure');
       const best = saved.best[game.safe.id];
       game.record = !best || event.time < best;
       if (game.record) { saved.best[game.safe.id] = event.time; save(); }
@@ -208,11 +212,11 @@ export function safeHands({ renderer, aim, fx, play, update, ready }) {
   function makeNoises(dt) {
     const { phase } = game.guard;
     stepIn -= dt;
-    if (phase !== 'away' && stepIn <= 0) { stepIn = 0.46; play(Math.abs(game.guard.x) < 1.5 ? 'stepNear' : 'stepFar'); }
+    if (phase !== 'away' && stepIn <= 0) { stepIn = 0.46; play(Math.abs(game.guard.x) < 1.5 ? 'safeStepNear' : 'safeStepFar'); }
     creakIn -= dt;
-    if (game.noisy && creakIn <= 0) { creakIn = 0.4; play('creak'); fx(0, 'creak'); }
+    if (game.noisy && creakIn <= 0) { creakIn = 0.4; play('safeCreak'); fx(0, 'safeCreak'); }
     const second = Math.ceil(game.left);
-    if (second !== lastSecond && second <= 10) play('tock');
+    if (second !== lastSecond && second <= 10) play('safeTock');
     lastSecond = second;
   }
 
@@ -266,10 +270,12 @@ export function safeHands({ renderer, aim, fx, play, update, ready }) {
     playing,
 
     enter() {
-      view ??= createSafeView(renderer);
-      view.resize(...size);
+      // Set before the view is made, because it gets its shaders ready for these.
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
+      view ??= createSafeView(renderer);
+      view.resize(...size);
+      lastFrame = null;
       showMenu();
     },
     leave() {
@@ -281,9 +287,16 @@ export function safeHands({ renderer, aim, fx, play, update, ready }) {
       size = next;
       view?.resize(...size);
     },
-    motion() { game.turn(aim.q); },
+    // Readings while the round can't go on only keep the twist up to date.
+    motion() {
+      if (ready()) game.turn(aim.q); else game.twist.read(aim.q);
+    },
 
-    frame(dt) {
+    frame(dt, now) {
+      // A long gap means the page was hidden. The phone may be held differently
+      // now, so begin again with "hold it like this", and drop what piled up.
+      if (lastFrame !== null && now - lastFrame > 500) { game.pause(); game.takeEvents(); }
+      lastFrame = now;
       clock += dt;
       if (message && clock > message.until) message = null;
       if (ready()) {

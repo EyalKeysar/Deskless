@@ -36,7 +36,8 @@ function noise({ time, gain, freq }) {
   src.start();
 }
 
-const latch = (gain) => { tone({ from: 1050, to: 380, time: 0.055, gain, type: 'triangle' }); noise({ time: 0.025, gain: gain * 0.9, freq: 2200 }); };
+// Safe Hands' knock, for its sounds below.
+const safeLatch = (gain) => { tone({ from: 1050, to: 380, time: 0.055, gain, type: 'triangle' }); noise({ time: 0.025, gain: gain * 0.9, freq: 2200 }); };
 
 const SOUNDS = {
   hover: () => tone({ from: 880, time: 0.05, gain: 0.05 }),
@@ -47,19 +48,19 @@ const SOUNDS = {
 
   // Safe Hands. The phone is the burglar's ear, so clicks only come from there. The
   // latch is one solid knock, and a false click is a thin double tap.
-  dial: () => noise({ time: 0.012, gain: 0.07, freq: 3200 }),
-  latch0: () => latch(0.6),
-  latch1: () => latch(0.42),
-  latch2: () => latch(0.3),
-  latch3: () => latch(0.22),
-  rattle: () => [0, 0.09].forEach((delay) => tone({ from: 2900, to: 2300, time: 0.035, gain: 0.16, delay })),
-  bolt: () => { latch(0.6); tone({ from: 130, to: 60, time: 0.22, gain: 0.5, type: 'triangle', delay: 0.07 }); tone({ from: 880, time: 0.25, gain: 0.08, delay: 0.12 }); },
-  creak: () => { tone({ from: 210, to: 320, time: 0.18, gain: 0.09, type: 'sawtooth' }); noise({ time: 0.15, gain: 0.3, freq: 900 }); },
-  stepFar: () => tone({ from: 95, to: 55, time: 0.09, gain: 0.22, type: 'triangle' }),
-  stepNear: () => { tone({ from: 120, to: 55, time: 0.11, gain: 0.5, type: 'triangle' }); noise({ time: 0.04, gain: 0.2, freq: 1400 }); },
-  tock: () => tone({ from: 1500, to: 1100, time: 0.03, gain: 0.1 }),
-  alarm: () => [0, 0.36, 0.72].forEach((delay) => { tone({ from: 620, to: 930, time: 0.17, gain: 0.16, type: 'square', delay }); tone({ from: 930, to: 620, time: 0.17, gain: 0.16, type: 'square', delay: delay + 0.18 }); }),
-  treasure: () => { tone({ from: 90, to: 150, time: 0.7, gain: 0.16, type: 'sawtooth' }); [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ from: f, time: 0.5, gain: 0.12, delay: 0.75 + i * 0.1 })); },
+  safeDial: () => noise({ time: 0.012, gain: 0.07, freq: 3200 }),
+  safeLatch0: () => safeLatch(0.6),
+  safeLatch1: () => safeLatch(0.42),
+  safeLatch2: () => safeLatch(0.3),
+  safeLatch3: () => safeLatch(0.22),
+  safeRattle: () => [0, 0.09].forEach((delay) => tone({ from: 2900, to: 2300, time: 0.035, gain: 0.16, delay })),
+  safeBolt: () => { safeLatch(0.6); tone({ from: 130, to: 60, time: 0.22, gain: 0.5, type: 'triangle', delay: 0.07 }); tone({ from: 880, time: 0.25, gain: 0.08, delay: 0.12 }); },
+  safeCreak: () => { tone({ from: 210, to: 320, time: 0.18, gain: 0.09, type: 'sawtooth' }); noise({ time: 0.15, gain: 0.3, freq: 900 }); },
+  safeStepFar: () => tone({ from: 95, to: 55, time: 0.09, gain: 0.22, type: 'triangle' }),
+  safeStepNear: () => { tone({ from: 120, to: 55, time: 0.11, gain: 0.5, type: 'triangle' }); noise({ time: 0.04, gain: 0.2, freq: 1400 }); },
+  safeTock: () => tone({ from: 1500, to: 1100, time: 0.03, gain: 0.1 }),
+  safeAlarm: () => [0, 0.36, 0.72].forEach((delay) => { tone({ from: 620, to: 930, time: 0.17, gain: 0.16, type: 'square', delay }); tone({ from: 930, to: 620, time: 0.17, gain: 0.16, type: 'square', delay: delay + 0.18 }); }),
+  safeTreasure: () => { tone({ from: 90, to: 150, time: 0.7, gain: 0.16, type: 'sawtooth' }); [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ from: f, time: 0.5, gain: 0.12, delay: 0.75 + i * 0.1 })); },
 
   win: () => [523, 659, 784].forEach((f, i) => tone({ from: f, time: 0.2, gain: 0.14, delay: i * 0.09 })),
   lose: () => [392, 311].forEach((f, i) => tone({ from: f, time: 0.25, gain: 0.14, delay: i * 0.13 })),

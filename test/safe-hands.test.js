@@ -222,6 +222,26 @@ test('turning past the end says so once, and clicks there never happen', () => {
   assert.equal(me.game.tooFar, 0);
 });
 
+test('the click hint shows only what the phone already told', () => {
+  const me = quiet(play(SAFES[2]));
+  const { at, fakes } = next(me);
+  const side = Math.sign(at);
+  me.go(at - side * (SAFES[2].width + 0.5));
+  assert.equal(me.game.hint, null, 'nothing before the click');
+  me.go(at - side * (SAFES[2].width - 1), 20);
+  assert.ok(me.events.some((e) => e.type === 'click' && !e.fake));
+  assert.deepEqual(me.game.hint, { fake: false, held: me.game.hint.held });
+  me.wait(0.45);
+  assert.ok(me.game.hint.held > 0.2 && me.game.hint.held < 1, `${me.game.hint.held}`);
+  me.go(at + side * 20, 40);
+  assert.equal(me.game.hint, null, 'gone once past it');
+
+  const fake = quiet(play(SAFES[2]));
+  fake.go(next(fake).fakes[0]);
+  assert.equal(fake.game.hint.fake, true);
+  assert.ok(fakes.length);
+});
+
 // --- Noise, the guard, winning and losing -----------------------------------
 
 test('turning slowly is silent, too fast raises the alarm and brings the guard', () => {
