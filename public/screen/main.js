@@ -82,6 +82,7 @@ function onMessage(msg) {
     games.get(view)?.motion?.(msg.s);
   } else if (msg.t === 'b') {
     if (msg.k === 'a' && playing()) games.get(view)?.pad?.(!!msg.d);
+    games.get(view)?.button?.(msg.k, !!msg.d);
     if (msg.d) held.add(msg.k); else held.delete(msg.k);
     if (msg.d && msg.k === 'home' && playing()) go('home');
   }
@@ -233,7 +234,7 @@ for (const create of GAMES) {
   addEventListener('resize', fit);
   fit();
 }
-$('.tiles').classList.toggle('many', $('.tiles').children.length > 3);
+$('.tiles').classList.toggle('many', $('.tiles').children.length > 2);
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {

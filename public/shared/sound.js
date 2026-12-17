@@ -120,6 +120,22 @@ Object.assign(SOUNDS, {
   'lake-cricket': () => [0, 0.06, 0.12, 0.42, 0.48, 0.54].forEach((delay) => tone({ from: 4300, time: 0.04, gain: 0.014, delay })),
 });
 
+// Live Wire
+Object.assign(SOUNDS, {
+  'wire-charge': () => { tone({ from: 110, to: 440, time: 0.3, gain: 0.12, type: 'triangle' }); tone({ from: 880, time: 0.12, gain: 0.08, delay: 0.24 }); },
+  'wire-crackle': () => { noise({ time: 0.07, gain: 0.5, freq: 3200 }); tone({ from: 130, to: 70, time: 0.07, gain: 0.06, type: 'sawtooth' }); },
+  'wire-zap': () => {
+    noise({ time: 0.4, gain: 1, freq: 2400 });
+    tone({ from: 900, to: 45, time: 0.4, gain: 0.22, type: 'sawtooth' });
+    tone({ from: 100, to: 50, time: 0.5, gain: 0.2, type: 'square' });
+  },
+  'wire-tick': () => tone({ from: 1200, to: 900, time: 0.06, gain: 0.16, type: 'triangle' }),
+  'wire-finish': () => {
+    [392, 523, 659, 784, 1047].forEach((f, i) => tone({ from: f, time: 0.28, gain: 0.15, type: 'triangle', delay: i * 0.08 }));
+    [523, 659, 1047].forEach((f) => tone({ from: f, time: 0.9, gain: 0.08, delay: 0.42 }));
+  },
+});
+
 export function play(name) {
   if (ctx?.state === 'running') SOUNDS[name]?.();
 }

@@ -65,10 +65,21 @@ on private networks in Windows Firewall.
 
 ## On the PC page
 
-Besides the code to scan, http://localhost:7780 has a tennis game you play by swinging the phone,
-and a motion test that shows how the phone is being held.
+Besides the code to scan, http://localhost:7780 has six games and a motion test.
 
-<img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
+**Tennis** is played by swinging the phone.
+
+**Live Wire** needs a steady hand: guide the tip of a rod along a path between electric walls, and
+reach the goal before the fuse burns down. There are five courses, with moving balls, turning bars
+and gates that open and close. Put the tip on START to begin, and again after every zap. If it's
+too hard, change the pointer speed in Settings on the phone. Once the phone is connected, a normal
+mouse works too.
+
+<img src="docs/live-wire.png" width="640" alt="Live Wire: a blue tip on its way through a winding path with glowing walls, gates and a turning bar">
+
+| Pick a course | Touch a wall or a bar and start again |
+| :---: | :---: |
+| <img src="docs/live-wire-courses.jpg" width="310" alt="The five courses, with the best time of each"> | <img src="docs/live-wire-zap.jpg" width="310" alt="A zap halfway through the course with turning bars"> |
 
 In **Safe Hands** you twist the phone like the dial of a safe. The right numbers can't be seen: the
 phone clicks and buzzes when you reach one. Hold still there, then twist the other way, and freeze when
@@ -99,6 +110,10 @@ of under a minute, and the best score of each is kept in the browser.
 
 <img src="docs/full-tray.jpg" width="640" alt="Full Tray: the waiter carries a bottle, wine, soup and pasta on a tray while a child with a balloon runs toward him">
 
+The **motion test** shows how the phone is being held.
+
+<img src="docs/motion-test.png" width="640" alt="The motion test: a 3D phone that turns along with the real one">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -113,6 +128,8 @@ of under a minute, and the best score of each is kept in the browser.
 - `public/screen/skipping-throw.js` reads a stone throw from the phone's angles, `skipping-lake.js`
   has the lakes, the stone's flight and the turns, and `skipping-view.js` and `skipping-scenery.js`
   draw it. `skipping.js` puts it on the page
+- `public/screen/live-wire.js` has the rules of Live Wire, `live-wire-courses.js` the courses,
+  `live-wire-view.js` the drawing and `live-wire-page.js` its page, which plugs in through `games.js`
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/screen/full-tray.js` has the rules and physics of Full Tray, `full-tray-levels.js` its levels,
   `full-tray-game.js` its menus, `full-tray-view.js`, `-room.js`, `-people.js` and `-things.js` the drawing

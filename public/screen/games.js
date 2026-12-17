@@ -2,6 +2,7 @@ import { safeHands } from './safe-hands-page.js';
 import { createCityWings } from './city-wings/page.js';
 import { createSkipping } from './skipping.js';
 import { createFullTray } from './full-tray-game.js';
+import { createLiveWire } from './live-wire-page.js';
 
 // The motion games that plug in to the PC page, in the order of their tiles.
 // Each entry is a function that gets these tools:
@@ -32,6 +33,8 @@ import { createFullTray } from './full-tray-game.js';
 //   motion(ms)           a new reading from the phone, with its own clock
 //   swing({ speed, strength })   the phone was swung
 //   pad(down)            the pad was pressed or let go, during a round
+//   button(key, down)    any button on the phone was pressed or let go, also
+//                        between rounds. 'center' means the cursor is about to jump
 //   frame(dt, now)       draw a picture. dt is in seconds
 //   resize(width, height)        also called once at the start
 export const GAMES = [
@@ -39,4 +42,5 @@ export const GAMES = [
   createCityWings,
   createSkipping,
   createFullTray,
+  createLiveWire,
 ];
