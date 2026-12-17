@@ -83,6 +83,14 @@ bridges to fly under, golden rings, 14 things to find, and day, sunset and night
 
 <img src="docs/city-wings.jpg" width="640" alt="City Wings: a red toy plane with a duck at the controls flies over the city">
 
+In **Skipping Stones** the phone is a flat stone. Hold it flat and still to get ready, then pull
+back and flick it across, like skipping a stone over a lake, with either hand. A gentle flick is
+perfect, and swinging harder only makes the stone wobble. Bad throws are explained, like "Too steep.
+Swing level with the water." There are three lakes, with bells, lily pads, rocks, grumpy ducks and
+lanterns to light, and 2 to 4 friends can take turns. Each lake keeps its best throw.
+
+<img src="docs/skipping-stones.jpg" width="640" alt="Skipping Stones: the stone in a hand, ready to throw over a calm lake at sunrise">
+
 ## Files
 
 - `server.js` links the phone to the PC
@@ -94,6 +102,9 @@ bridges to fly under, golden rings, 14 things to find, and day, sunset and night
 - `public/screen/safe-hands.js` has the rules of Safe Hands, `safe-hands-view.js` the drawing and
   `safe-hands-page.js` the menus, text and sounds
 - `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds
+- `public/screen/skipping-throw.js` reads a stone throw from the phone's angles, `skipping-lake.js`
+  has the lakes, the stone's flight and the turns, and `skipping-view.js` and `skipping-scenery.js`
+  draw it. `skipping.js` puts it on the page
 - `public/phone/slide-button.js` is how the two bottom buttons tell taps and slide directions apart
 - `public/shared/motion.js` turns phone angles into a pointer and swings
 - `public/shared/pad.js` tells taps, holds and slides apart. Its timings are at the top
