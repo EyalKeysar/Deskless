@@ -1,6 +1,7 @@
 import { safeHands } from './safe-hands-page.js';
 import { createCityWings } from './city-wings/page.js';
 import { createSkipping } from './skipping.js';
+import { createFullTray } from './full-tray-game.js';
 
 // The motion games that plug in to the PC page, in the order of their tiles.
 // Each entry is a function that gets these tools:
@@ -37,4 +38,5 @@ export const GAMES = [
   safeHands,
   createCityWings,
   createSkipping,
+  createFullTray,
 ];
