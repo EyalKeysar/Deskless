@@ -99,10 +99,12 @@ export function makeThing(kind) {
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(main, kind === 'burger' || kind === 'pasta' ? paint : shiny);
   mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData.kept = true;
   group.add(mesh);
   if (extra) {
     const part = new THREE.Mesh(extra, look);
     part.castShadow = look !== flame;
+    part.userData.kept = true;
     group.add(part);
   }
   return group;

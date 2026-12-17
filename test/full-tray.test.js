@@ -125,6 +125,9 @@ test('best scores are kept, also when the browser keeps nothing', () => {
   assert.equal(best.add('a', 10, 2), true);
   assert.equal(best.add('a', 9, 1), false);
   assert.deepEqual(new BestScores(storage).get('a'), { score: 10, stars: 2 });
+  assert.equal(best.add('a', 11, 1), true, 'a higher score with fewer stars');
+  assert.equal(best.add('a', 8, 3), false, 'more stars, lower score');
+  assert.deepEqual(new BestScores(storage).get('a'), { score: 11, stars: 3 });
 
   const blocked = new BestScores(() => { throw new Error('blocked'); });
   blocked.add('a', 5, 1);

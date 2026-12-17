@@ -463,11 +463,13 @@ export class BestScores {
     return best && Number.isFinite(best.score) ? best : null;
   }
 
-  // Returns whether it is better than before.
+  // Returns whether the score is better than before. The most stars ever earned are kept.
   add(id, score, stars) {
-    if (this.get(id)?.score >= score) return false;
-    this.scores[id] = { score, stars };
+    const before = this.get(id);
+    const better = !before || score > before.score;
+    if (!better && stars <= before.stars) return false;
+    this.scores[id] = { score: better ? score : before.score, stars: Math.max(stars, before?.stars ?? 0) };
     try { this.storage().setItem(this.key, JSON.stringify(this.scores)); } catch { /* only for now */ }
-    return true;
+    return better;
   }
 }

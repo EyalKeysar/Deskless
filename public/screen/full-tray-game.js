@@ -227,7 +227,10 @@ export function createFullTray({ renderer, aim, fx, play, update, ready }) {
     enter: showMenu,
     leave() {
       game.quit();
+      view.hide();
       showEnd = null;
+      clearTimeout(callTimer);
+      clearTimeout(troubleTimer);
       $('.tray-call').classList.remove('on');
       $('.tray-trouble').classList.remove('on');
     },

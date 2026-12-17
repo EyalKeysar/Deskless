@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HANDS, makeActor, makeWaiter, place } from './full-tray-people.js';
-import { createRoom, picture } from './full-tray-room.js';
+import { createRoom, paint, picture } from './full-tray-room.js';
 import { makeThing, SPILLS } from './full-tray-things.js';
 import { LANDING, TRAY } from './full-tray.js';
 
@@ -153,8 +153,19 @@ export function createTrayView(renderer) {
     bits.instanceColor.needsUpdate = true;
   }
 
+  // Frees what only this round used. Things and the shared paint are kept for the next.
+  function free(group) {
+    group.removeFromParent();
+    group.traverse((o) => {
+      if (!o.isMesh || o.userData.kept) return;
+      o.geometry.dispose();
+      if (o.material !== paint) o.material.dispose();
+    });
+  }
+
   function clear() {
-    for (const { group } of [...shown.values(), ...actors]) group.removeFromParent();
+    for (const { group } of shown.values()) group.removeFromParent();
+    for (const { group } of actors) free(group);
     for (const puddle of puddles) { puddle.removeFromParent(); puddle.geometry.dispose(); puddle.material.dispose(); }
     for (const { sprite } of words) { sprite.removeFromParent(); sprite.material.dispose(); }
     shown = new Map();
@@ -339,6 +350,13 @@ export function createTrayView(renderer) {
       }
       actors = game.troubles.map(makeActor);
       for (const { group } of actors) scene.add(group);
+    },
+
+    // Frees the restaurant while the game is closed.
+    hide() {
+      clear();
+      if (room) { room.group.removeFromParent(); room.dispose(); }
+      room = level = game = null;
     },
 
     smash(thing) {
