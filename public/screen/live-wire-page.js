@@ -61,6 +61,7 @@ export function createLiveWire({ fx, play, ready }) {
   const view = createLiveWireView(board);
 
   let open = null;     // while the game is open: stops its page listeners when it closes
+  let size = [0, 0];   // of the window
   let last = 0;        // the time of the last frame
   let callTimer = 0;
   let wonTimer = 0;
@@ -115,14 +116,20 @@ export function createLiveWire({ fx, play, ready }) {
     const { id } = wire.course;
     const before = bestTimes.get(id);
     const isBest = bestTimes.add(id, time);
-    const last = id === COURSES.at(-1).id;
-    $('.wire-won h2').textContent = isBest && before ? 'New best time!' : last ? 'You beat the last course!' : 'You made it!';
+    const final = id === COURSES.at(-1).id;
+    $('.wire-won h2').textContent = isBest && before ? 'New best time!' : final ? 'You beat the last course!' : 'You made it!';
     $('.wire-won p').textContent = `${seconds(time)}, with ${seconds(wire.left)} left on the fuse.${before ? ` ${isBest ? 'Your best was' : 'Your best is'} ${seconds(before)}.` : ''}`;
     $('.wire-best').textContent = `Best: ${seconds(bestTimes.get(id))}`;
-    $('[data-do=next]').hidden = last;
+    $('[data-do=next]').hidden = final;
     board.classList.remove('playing');
     // Let the win show before the panel covers it.
     wonTimer = setTimeout(() => { $('.wire-won').hidden = false; }, 1100);
+  }
+
+  // The board takes the whole window, so it only has pixels while the game is open.
+  function fit() {
+    if (open) view.resize(...size, Math.min(devicePixelRatio, 2));
+    else board.width = board.height = 0;
   }
 
   const course = (step) => COURSES[COURSES.findIndex((c) => c.id === wire.course.id) + step];
@@ -138,18 +145,18 @@ export function createLiveWire({ fx, play, ready }) {
 
   function onEvent(event) {
     const both = (buzz, sound) => { fx(buzz, sound); play(sound); };
-    if (event.type === 'armed') both(15, 'charge');
-    if (event.type === 'close') both(8, 'crackle');
-    if (event.type === 'tick') both(12, 'tick');
+    if (event.type === 'armed') both(15, 'wire-charge');
+    if (event.type === 'close') both(8, 'wire-crackle');
+    if (event.type === 'tick') both(12, 'wire-tick');
     if (event.type === 'start') hush();
     if (event.type === 'lost' && STOPPED[event.why]) call(`${STOPPED[event.why]}. Go back to START`, 1800);
     if (event.type === 'failed') {
-      both([120, 40, 60], 'zap');
+      both([120, 40, 60], 'wire-zap');
       view.fail(event);
       call(`${FAILED[event.why]} You got ${Math.round(event.progress * 100)}% of the way`, 1500);
     }
     if (event.type === 'won') {
-      both([40, 60, 40, 60, 160], 'finish');
+      both([40, 60, 40, 60, 160], 'wire-finish');
       view.win(wire.tip);
       showWon(event.time);
     }
@@ -167,7 +174,7 @@ export function createLiveWire({ fx, play, ready }) {
     id: 'wire',
     name: 'Live Wire',
     icon: ICON,
-    css: './live-wire.css',
+    css: '/live-wire.css',
     el,
     phone: null, // the pad clicks as usual
     playing: () => false,
@@ -179,6 +186,7 @@ export function createLiveWire({ fx, play, ready }) {
       document.documentElement.addEventListener('pointerleave', (e) => { followCursor(e); wire.lift('left'); }, { signal });
       document.addEventListener('visibilitychange', () => { if (document.hidden) wire.lift('left'); }, { signal });
       last = performance.now();
+      fit();
       showCourses();
     },
 
@@ -186,6 +194,7 @@ export function createLiveWire({ fx, play, ready }) {
       open?.abort();
       open = null;
       leaveCourse();
+      fit();
     },
 
     button(key, down) {
@@ -202,7 +211,8 @@ export function createLiveWire({ fx, play, ready }) {
     },
 
     resize(width, height) {
-      view.resize(width, height, Math.min(devicePixelRatio, 2));
+      size = [width, height];
+      fit();
       wire.lift('size');
     },
   };

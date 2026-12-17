@@ -368,6 +368,7 @@ export function createLiveWireView(canvas) {
     show(next) {
       course = next;
       walls = course ? wallPoints(course) : [];
+      if (!course) layers = {}; // let the big pictures go
       [sparks, scars, trail, rings] = [[], [], [], []];
       Object.assign(level, { on: 0, hot: 0, won: 0 });
       redraw();
