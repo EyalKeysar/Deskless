@@ -47,12 +47,12 @@ const SOUNDS = {
 };
 
 // City Wings. Rings sound higher and higher when you fly through them one after another.
-let ringStep = 0, ringAt = -9;
+let wingsStep = 0, wingsAt = -9;
 Object.assign(SOUNDS, {
   'wings-ring': () => {
-    ringStep = ctx.currentTime - ringAt < 12 ? Math.min(ringStep + 1, 9) : 0;
-    ringAt = ctx.currentTime;
-    const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760][ringStep];
+    wingsStep = ctx.currentTime - wingsAt < 12 ? Math.min(wingsStep + 1, 9) : 0;
+    wingsAt = ctx.currentTime;
+    const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760][wingsStep];
     tone({ from: f, time: 0.3, gain: 0.13 });
     tone({ from: f * 2, time: 0.4, gain: 0.06, delay: 0.05 });
   },

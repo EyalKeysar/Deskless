@@ -87,6 +87,24 @@ export function createView(renderer, city, { reduced = false } = {}) {
       camera.updateProjectionMatrix();
       uScreen.value = height * renderer.getPixelRatio();
     },
+    // Gives back the memory on the graphics card while other games play. Everything
+    // stays here, so three.js sends it again the next time the city is drawn.
+    free() {
+      scene.traverse((o) => {
+        o.geometry?.dispose();
+        if (o.isInstancedMesh) o.dispose();
+        for (const m of [o.material ?? []].flat()) {
+          for (const value of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u.value)]) if (value?.isTexture) value.dispose();
+          m.dispose();
+        }
+        if (o.shadow?.map) {
+          o.shadow.map.depthTexture?.dispose();
+          o.shadow.dispose();
+          o.shadow.map = o.shadow.mapPass = null;
+          o.shadow.needsUpdate = true;
+        }
+      });
+    },
     // The plane was put somewhere else, so don't slide over there.
     jump() { fresh = true; for (const t of toy.trails) t.clear(); },
     bump({ x, y, z, what }) {

@@ -125,6 +125,7 @@ export function createCityWings({ renderer, aim, ready, fx, play, update }) {
   function toMenu() {
     if (state === 'fly' || state === 'hold') engine.stop();
     state = 'menu';
+    quiet();
     flight?.begin({ x: 100, y: 235, z: 420, heading: -0.6 });
     view?.jump();
     showSettings();
@@ -153,6 +154,12 @@ export function createCityWings({ renderer, aim, ready, fx, play, update }) {
     $('.tip').hidden = false;
     clearTimeout(timers.tip);
     timers.tip = setTimeout(() => { $('.tip').hidden = true; }, ms);
+  }
+  // Nothing from the last flight is left on the screen.
+  function quiet() {
+    for (const timer of Object.values(timers)) clearTimeout(timer);
+    $('.tip').hidden = true;
+    for (const box of el.querySelectorAll('.where, .news')) box.classList.remove('on');
   }
   function showCounts() {
     $('[data-rings]').textContent = `${flight.rings.size} of ${city.rings.length}`;
@@ -279,6 +286,7 @@ export function createCityWings({ renderer, aim, ready, fx, play, update }) {
     leave() {
       opened = false;
       toMenu();
+      view?.free();
       renderer.setPixelRatio(ratio);
       renderer.setSize(innerWidth, innerHeight, false);
     },

@@ -30,7 +30,7 @@ function dice(seed) {
 export const riverX = (z) => 45 * sin(((z + 600) * PI) / 450); // straight at every bridge
 export const riverHalf = (z) => 52 + max(0, z - 800) * 0.3 + max(0, -z - 820) * 0.2;
 export const LAKE = { x: -525, z: -560, w: 125, d: 78 };
-export const LIGHTHOUSE = { x: -560, z: 1135 };
+const LIGHTHOUSE = { x: -560, z: 1135 };
 const HARBOR = { x0: 140, x1: 900, z: 880 };
 
 // How far a spot is from the water, in meters. Negative is in the water.
@@ -106,7 +106,7 @@ function makeRoads() {
 
 // Cars drive in short rows that all reach the crossings at the same moment, and the
 // cross streets half a beat later. So they never meet, without a single traffic light.
-export const CAR_SPEED = 13;
+const CAR_SPEED = 13;
 const ROW = 14;
 function makeCars(roads, random) {
   const colors = [0xe9edf0, 0xe9edf0, 0x3a4a55, 0xd8483e, 0x2f7fb5, 0xf2b632, 0x5ba88a, 0x8f9aa3, 0xef8a4a];
