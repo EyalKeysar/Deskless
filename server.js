@@ -289,7 +289,7 @@ phoneWss.on('connection', (ws) => {
     if (player?.ws !== ws) return;
     players.leave(player);
     console.log(`Player ${player.n} disconnected (code ${code}${ws.timedOut ? ', missed ping' : ''})`);
-    if (player === main) { control.letGo(); main = null; }
+    if (player === main) control.letGo(); // pickMain() then drops it and tells the PC page the phone is gone
     pickMain();
   });
 });

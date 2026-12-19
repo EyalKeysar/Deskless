@@ -147,6 +147,28 @@ Object.assign(SOUNDS, {
   },
 });
 
+// One Wheel. Stars sound higher and higher when you pick them up one after another.
+let uniStep = 0, uniAt = -9;
+Object.assign(SOUNDS, {
+  'uni-boing': () => { tone({ from: 180, to: 520, time: 0.13, gain: 0.26 }); tone({ from: 520, to: 260, time: 0.14, gain: 0.12, delay: 0.11 }); },
+  'uni-whoosh': () => { noise({ time: 0.45, gain: 0.45, freq: 700 }); noise({ time: 0.3, gain: 0.25, freq: 1500 }); tone({ from: 300, to: 700, time: 0.25, gain: 0.08 }); },
+  'uni-land': () => { tone({ from: 140, to: 70, time: 0.1, gain: 0.3, type: 'triangle' }); noise({ time: 0.06, gain: 0.25, freq: 700 }); },
+  'uni-thud': () => { tone({ from: 120, to: 40, time: 0.35, gain: 0.55, type: 'triangle' }); noise({ time: 0.25, gain: 0.6, freq: 380 }); tone({ from: 420, to: 260, time: 0.18, gain: 0.08, type: 'sawtooth', delay: 0.05 }); },
+  'uni-up': () => [392, 523, 659].forEach((f, i) => tone({ from: f, time: 0.16, gain: 0.12, type: 'triangle', delay: i * 0.07 })),
+  'uni-star': () => {
+    uniStep = ctx.currentTime - uniAt < 6 ? Math.min(uniStep + 1, 9) : 0;
+    uniAt = ctx.currentTime;
+    const f = [784, 880, 988, 1047, 1175, 1319, 1397, 1568, 1760, 1976][uniStep];
+    tone({ from: f, time: 0.22, gain: 0.13 });
+    tone({ from: f * 1.5, time: 0.3, gain: 0.07, delay: 0.06 });
+  },
+  'uni-gate': () => { [659, 988].forEach((f, i) => tone({ from: f, time: 0.35, gain: 0.12, delay: i * 0.06, type: 'triangle' })); tone({ from: 1976, time: 0.4, gain: 0.04, delay: 0.1 }); },
+  'uni-miss': () => tone({ from: 330, to: 220, time: 0.25, gain: 0.12, type: 'square' }),
+  'uni-bump': () => { tone({ from: 160, to: 380, time: 0.1, gain: 0.25 }); tone({ from: 360, to: 160, time: 0.14, gain: 0.18, delay: 0.09 }); },
+  'uni-buzz': () => tone({ from: 90, time: 0.05, gain: 0.06, type: 'square' }),
+  'uni-all': () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ from: f, time: 0.4, gain: 0.12, delay: i * 0.09, type: 'triangle' })); noise({ time: 0.8, gain: 0.2, freq: 2500 }); },
+});
+
 export function play(name) {
   if (ctx?.state === 'running') SOUNDS[name]?.();
 }
