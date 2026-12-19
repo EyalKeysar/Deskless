@@ -21,8 +21,9 @@ const MOVE = 0x0001, ABSOLUTE = 0x8000, VIRTUAL_DESKTOP = 0x4000, WHEEL = 0x0800
 const BACK_DOWN = 0x0080, BACK_UP = 0x0100, BACK_BUTTON = 1; // the extra button on the side of many mice
 const BUTTONS = { left: [0x0002, 0x0004], right: [0x0008, 0x0010] };
 const EXTENDED = 0x0001, KEY_UP = 0x0002, UNICODE = 0x0004;
-const KEYS = { backspace: 0x08, tab: 0x09, enter: 0x0d, escape: 0x1b, left: 0x25, right: 0x27, windows: 0x5b };
-const EXTENDED_KEYS = new Set(['left', 'right', 'windows']);
+const KEYS = { backspace: 0x08, tab: 0x09, enter: 0x0d, escape: 0x1b, left: 0x25, right: 0x27, windows: 0x5b,
+  mute: 0xad, volumedown: 0xae, volumeup: 0xaf, next: 0xb0, previous: 0xb1, play: 0xb3 };
+const EXTENDED_KEYS = new Set(['left', 'right', 'windows', 'mute', 'volumedown', 'volumeup', 'next', 'previous', 'play']);
 
 function sendMouse(flags, { x = 0, y = 0, data = 0 } = {}) {
   const input = Buffer.alloc(INPUT_SIZE); // type 0 is mouse

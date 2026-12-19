@@ -17,6 +17,22 @@ let connectedOnce = false;
 let stopped = false;      // another phone took over, or the link is wrong
 let state = null;         // what the PC says the remote is doing
 let swingMode = false;
+let guest = false;        // an extra controller: its cursor only lives on the PC's console page
+
+// Stays the same across reloads, so the PC gives this phone back its player slot.
+function deviceId() {
+  try {
+    let id = localStorage.getItem('device-id');
+    if (!id) {
+      id = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+      localStorage.setItem('device-id', id);
+    }
+    return id;
+  } catch {
+    return sid; // private browsing: a new player after every reload, but it still works
+  }
+}
+const device = deviceId();
 let padInGame = false;    // this game uses the pad. In others a tight grip must not press it
 
 // --- Connection -------------------------------------------------------------
@@ -26,12 +42,46 @@ function setStatus(text, kind = '') {
   $('#status').className = kind;
 }
 
+// The whole remote takes on its player's color, so it matches its cursor on the PC.
+function showPlayer(n, color) {
+  const root = document.documentElement.style;
+  if (color) root.setProperty('--player', color);
+  else root.removeProperty('--player');
+  $('#player').textContent = n ? `P${n}` : '';
+  $('#player').hidden = !n;
+}
+
+function showPing(ms) {
+  const ping = $('#ping');
+  if (ms === null) { ping.hidden = true; return; }
+  ping.textContent = `${Math.round(ms)} ms`;
+  ping.className = ms < 40 ? 'good' : ms < 100 ? 'ok' : 'bad';
+  ping.hidden = false;
+}
+
+// Extra players only point and press: everything that drives Windows is put away.
+function setGuest(on) {
+  if (guest === on) return;
+  releaseAll(); // a held button must not carry over into the other role
+  guest = on;
+  if (on) closeKeyboard();
+  document.body.classList.toggle('guest', on);
+  $('#center-help').textContent = centerHelp();
+}
+
+function centerHelp() {
+  if (guest) return 'Tap to point at the middle';
+  return typing ? 'Slide ↔ zoom, ↓ hide keyboard' : 'Slide ↔ zoom, ↑ keyboard';
+}
+
 function showState(next) {
   // A tick for every whole step of zoom, so it can be felt without looking.
   if (state && Math.floor(state.zoom) !== Math.floor(next.zoom)) navigator.vibrate?.(8);
   $('#slide-zoom').textContent = next.zoom > 1 ? `${next.zoom.toFixed(1)}×` : 'Zoom';
   $('#speed').textContent = `${Math.round(1800 / next.spread)}%`;
   state = next;
+  showPlayer(next.n, next.color);
+  setGuest(next.main === false); // a PC that doesn't say counts this phone as the main one
   if (next.paused || next.playing) closeKeyboard();
   if (next.playing) showSettings(false);
   if (swingMode !== next.playing) releaseAll();
@@ -43,16 +93,37 @@ function showState(next) {
   $('#slow-btn').disabled = !next.ref;
   $('#slow-btn').setAttribute('aria-pressed', next.slow);
   $('#slow-state').textContent = next.slow ? 'On' : 'Off';
-  $('#pad-title').textContent = next.playing ? next.game?.title ?? 'Swing!' : next.ref ? 'Click' : 'Tap here';
-  $('#pad-help').textContent = next.playing ? next.game?.help ?? 'Grip the phone tight.'
-    : next.ref ? 'Hold to drag\nSlide ↕ to scroll\nSlide ↔ for arrow keys'
-      : 'while pointing at the middle of your main screen';
+  showPad(next);
 
-  if (!next.ref) setStatus('Connected. Set the middle of the screen to begin.');
+  if (guest) showGuestStatus(next);
+  else if (!next.ref) setStatus('Connected. Set the middle of the screen to begin.');
   else if (next.paused) setStatus('Paused. The PC ignores this phone.');
   else if (next.playing) setStatus('Playing', 'good');
   else if (next.slow) setStatus('Slow pointer, until you click', 'good');
   else setStatus(next.zoom > 1 ? `Controlling your PC, zoomed ${next.zoom.toFixed(1)}×` : 'Controlling your PC', 'good');
+}
+
+function showPad(next) {
+  if (next.playing) {
+    $('#pad-title').textContent = next.game?.title ?? 'Swing!';
+    $('#pad-help').textContent = next.game?.help ?? 'Grip the phone tight.';
+  } else if (guest) {
+    $('#pad-title').textContent = 'A';
+    $('#pad-help').textContent = next.ref ? 'Press to click on the PC screen'
+      : 'Point at the middle of the PC screen and press';
+  } else {
+    $('#pad-title').textContent = next.ref ? 'Click' : 'Tap here';
+    $('#pad-help').textContent = next.ref ? 'Hold to drag\nSlide ↕ to scroll\nSlide ↔ for arrow keys'
+      : 'while pointing at the middle of your main screen';
+  }
+}
+
+function showGuestStatus(next) {
+  const who = `Player ${next.n ?? ''}`.trim();
+  if (next.paused) setStatus('Paused. The PC ignores this phone.');
+  else if (next.playing) setStatus(`${who} · Playing`, 'good');
+  else if (!next.ref) setStatus(`${who} · Point at the middle of the screen to begin.`);
+  else setStatus(`${who} · your cursor is on the PC screen`, 'good');
 }
 
 function connect() {
@@ -64,11 +135,12 @@ function connect() {
   sock.onopen = () => {
     clearTimeout(giveUp);
     connectedOnce = true;
-    sock.send(JSON.stringify({ t: 'hello', token, sid }));
+    sock.send(JSON.stringify({ t: 'hello', token, sid, device }));
   };
   sock.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.t === 'state') showState(msg);
+    if (msg.t === 'latency') showPing(msg.ms);
     if (msg.t === 'fx') {
       if (msg.buzz) navigator.vibrate?.(msg.buzz);
       if (msg.sound) play(msg.sound);
@@ -78,9 +150,15 @@ function connect() {
     clearTimeout(giveUp);
     ws = null;
     closeKeyboard();
+    showPing(null);
     if (e.code === 4002) {
       stopped = true;
-      setStatus('Another phone took over. Reload this page to take it back.', 'bad');
+      showPlayer(null);
+      setStatus('This remote was opened in another tab. Reload this page to use it here instead.', 'bad');
+    } else if (e.code === 4003) {
+      stopped = true;
+      showPlayer(null);
+      setStatus('The PC already has 4 remotes. Reload this page once one of them leaves.', 'bad');
     } else if (e.code === 4001) {
       stopped = true;
       setStatus('This link is out of date. Scan the code on your PC again.', 'bad');
@@ -146,10 +224,12 @@ function startMotion() {
 // --- Buttons ----------------------------------------------------------------
 
 const held = new Map(); // button element -> release function
+const GUEST_KEYS = ['plus', 'minus']; // the PC ignores every other button from an extra player
 
 function press(btn) {
   if (held.has(btn)) return;
   const key = btn.dataset.key;
+  if (guest && !GUEST_KEYS.includes(key)) return;
   if (swingMode && key === 'home') {
     btn.classList.add('holding');
     const timer = setTimeout(() => { navigator.vibrate?.(30); send({ t: 'b', k: key, d: 1 }); send({ t: 'b', k: key, d: 0 }); }, HOLD_MS);
@@ -180,18 +260,20 @@ function releaseAll() {
   pad.stopGlide();
   centerSlide.cancel();
   rightSlide.cancel();
+  endVolume();
   for (const btn of [...held.keys()]) release(btn);
 }
 
 // The zones you slide on take one finger at a time; a second one is ignored.
-const busy = () => padTouch !== null || centerSlide.active || rightSlide.active;
+const busy = () => padTouch !== null || volumeTouch !== null || centerSlide.active || rightSlide.active;
 
-// The big pad.
+// The big pad: tap to click, hold to drag, slide up or down to scroll, sideways
+// for arrow keys. Extra controllers only click with it, on the console page.
 const padEl = $('#pad');
 let padTouch = null;
 const pad = new Pad({
   touch(on) {
-    padEl.classList.toggle('touched', on);
+    padEl.classList.toggle('down', on);
     if (!on) padEl.classList.remove('dragging');
     send({ t: 'touch', on });
   },
@@ -201,8 +283,9 @@ const pad = new Pad({
     send({ t: 'b', k: 'a', d: 1 });
   },
   release() { send({ t: 'b', k: 'a', d: 0 }); },
-  scroll(by, on) { send({ t: 'scroll', by: Math.round(by * 10) / 10, on }); },
+  scroll(by, on) { if (!guest) send({ t: 'scroll', by: Math.round(by * 10) / 10, on }); },
   arrow(k) {
+    if (guest) return;
     navigator.vibrate?.(10);
     tapKey(k);
   },
@@ -225,6 +308,51 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 
+// The strip for the volume: slide up for louder, down for quieter, tap to mute.
+const VOLUME_STEP = 9;   // pixels per step. Windows goes from silent to full in 50 steps
+const VOLUME_SLACK = 10; // pixels a thumb may wobble and still count as a tap
+const volumeEl = $('#volume');
+let volumeTouch = null;  // { id, y, slid }
+
+function endVolume() {
+  if (!volumeTouch) return;
+  volumeTouch = null;
+  volumeEl.classList.remove('down');
+  send({ t: 'touch', on: false });
+}
+
+volumeEl.addEventListener('pointerdown', (e) => {
+  if (busy() || state?.paused || guest) return;
+  volumeTouch = { id: e.pointerId, y: e.clientY, slid: false };
+  volumeEl.setPointerCapture(e.pointerId);
+  volumeEl.classList.add('down');
+  send({ t: 'touch', on: true, firm: true }); // the cursor waits while the thumb slides
+});
+volumeEl.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== volumeTouch?.id) return;
+  if (!volumeTouch.slid) {
+    if (Math.abs(e.clientY - volumeTouch.y) < VOLUME_SLACK) return;
+    Object.assign(volumeTouch, { slid: true, y: e.clientY });
+    navigator.vibrate?.(8);
+  }
+  const steps = Math.trunc((volumeTouch.y - e.clientY) / VOLUME_STEP);
+  if (!steps) return;
+  volumeTouch.y -= steps * VOLUME_STEP;
+  navigator.vibrate?.(5);
+  for (let i = Math.abs(steps); i > 0; i--) tapKey(steps > 0 ? 'volumeup' : 'volumedown');
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  volumeEl.addEventListener(type, (e) => {
+    if (e.pointerId !== volumeTouch?.id) return;
+    const { slid } = volumeTouch;
+    endVolume();
+    if (type !== 'pointerup') return;
+    if (!slid) { navigator.vibrate?.(12); tapKey('mute'); }
+    if (!typing) goFullscreen();
+  });
+}
+volumeEl.addEventListener('click', (e) => { if (e.detail === 0 && !guest) tapKey('mute'); }); // screen readers
+
 function tapKey(k) {
   send({ t: 'b', k, d: 1 });
   send({ t: 'b', k, d: 0 });
@@ -234,7 +362,7 @@ function tapKey(k) {
 // at once, because the keyboard is right below and the thumb runs into it.
 const slideBasics = {
   canStart: () => !busy(),
-  canSlide: () => !!state?.ref && !state.paused && !state.playing,
+  canSlide: () => !!state?.ref && !state.paused && !state.playing && !guest, // zoom, keyboard and windows drive the PC
   onTouch: (on) => send({ t: 'touch', on, firm: true }),
   atOnce: ['down'],
 };
@@ -257,6 +385,7 @@ const centerSlide = createSlideButton({
 });
 
 // Right-click: tap for a right-click, slide up to switch window, left to go back.
+let rightHeld = false;
 const rightSlide = createSlideButton({
   ...slideBasics,
   button: $('#right-btn'),
@@ -266,7 +395,17 @@ const rightSlide = createSlideButton({
     if (way === 'down') closeKeyboard();
     else tapKey(way === 'up' ? 'windows' : 'back');
   },
+  // Holding it still keeps the right button down and lets go of the cursor, so
+  // the phone can move it: a right-drag, or a menu opened somewhere else.
+  onHold(down) {
+    if (down === rightHeld || (down && guest)) return;
+    rightHeld = down;
+    $('#right-btn').classList.toggle('dragging', down);
+    if (down) send({ t: 'touch', on: false }); // the thumb pinned the cursor; free it
+    send({ t: 'b', k: 'b', d: down ? 1 : 0 });
+  },
   onTap() {
+    if (guest) return;
     navigator.vibrate?.(12);
     tapKey('b');
   },
@@ -362,7 +501,7 @@ virtualKeyboard?.addEventListener('geometrychange', () => fitKeyboard());
 viewport?.addEventListener('resize', () => fitKeyboard());
 
 function openKeyboard() {
-  if (typing || !state || state.paused || state.playing) return;
+  if (typing || guest || !state || state.paused || state.playing) return;
   typing = true;
   keyboardSeen = false;
   fullHeight = innerHeight;
@@ -370,7 +509,7 @@ function openKeyboard() {
   catcher.focus({ preventScroll: true });
   virtualKeyboard?.show();
   document.body.classList.add('typing');
-  $('#center-help').textContent = 'Slide ↔ zoom, ↓ hide keyboard';
+  $('#center-help').textContent = centerHelp();
   setTimeout(() => { if (!keyboardSeen) fitKeyboard(true); }, 700);
 }
 
@@ -381,7 +520,7 @@ function closeKeyboard() {
   catcher.blur();
   document.body.classList.remove('typing');
   document.body.style.removeProperty('--keyboard');
-  $('#center-help').textContent = 'Slide ↔ zoom, ↑ keyboard';
+  $('#center-help').textContent = centerHelp();
 }
 
 catcher.addEventListener('blur', closeKeyboard);

@@ -37,10 +37,13 @@ has only been tested with a simulated one so far.
 | Hold the pad and move the phone | Drag |
 | Slide up or down on the pad | Scroll. Flick to keep going |
 | Slide sideways on the pad | Left and right arrow keys |
-| Tap Slow, next to the pad | Slow the cursor down to 20% for small targets. It turns off again after your next click, or when you tap it again |
+| Slide on the volume strip, at the edge | Up for louder, down for quieter. Tap it to mute |
+| Tap Slow, below it | Slow the cursor down to 20% for small targets. It turns off again after your next click, or when you tap it again |
+| Music and video buttons, below those | Previous, play or pause, and next, in whatever is playing on the PC |
 | Tap Re-center | Make the current direction the middle of the main screen |
 | Slide from Re-center | Right to zoom in around the cursor, up to 6×, and left to zoom out. Up to open the phone's keyboard, down to hide it |
 | Tap Right-click | Right-click |
+| Hold Right-click still and move the phone | Hold the right button down while the cursor moves: a right-drag, or open the menu somewhere else |
 | Slide from Right-click | Up to show all open windows, left to go back (in browsers and folders). Slide back to the button before letting go to cancel |
 | Pause | The PC ignores the phone until you tap Resume |
 | Settings | Change the pointer speed, or mirror the buttons for your other thumb. You can keep pointing while it's open, to try the speed |
@@ -63,9 +66,16 @@ needs its setup again.
 If the phone can't open the page, try the other address under the code, or allow Node.js
 on private networks in Windows Firewall.
 
+## More than one phone
+
+Up to four phones can connect at once, like controllers on a console. Each gets a player number
+and a color, and its remote takes on that color. Player 1 moves the real cursor. The others show
+as cursors in their colors on the PC page, where their pad clicks its buttons. If player 1 leaves,
+the next one takes over the real cursor. The PC page shows every controller with its ping.
+
 ## On the PC page
 
-Besides the code to scan, http://localhost:7780 has six games and a motion test.
+Besides the code to scan, http://localhost:7780 has seven games and a motion test.
 
 **Tennis** is played by swinging the phone.
 
@@ -105,6 +115,13 @@ PC's cursor or type. In **Target practice** you shoot the 24 drones over the cit
 
 <img src="docs/city-wings-duel.jpg" width="640" alt="City Wings duel: the screen split in two, each half following one player's plane">
 
+In **One Wheel** you ride a unicycle around a sunny town plaza, holding the phone flat like in City Wings.
+Tip the phone forward to ride, and the more you lean the faster you go. Lean back to slow down or roll
+backward, and tilt it to turn. It's a balancing game: lean too far for the wheel to keep up and you fall,
+and the dial under the rider shows how close you are. Flick your wrist for a jump turn, tap the pad to hop
+over curbs and up to the high stars, and after a fall swoop the phone up to jump back on. Collect the 24 stars in **Free
+ride**, or race through 14 gates in the **Slalom**, which keeps your best time.
+
 In **Skipping Stones** the phone is a flat stone. Hold it flat and still to get ready, then pull
 back and flick it across, like skipping a stone over a lake, with either hand. A gentle flick is
 perfect, and swinging harder only makes the stone wobble. Bad throws are explained, like "Too steep.
@@ -128,6 +145,7 @@ The **motion test** shows how the phone is being held.
 ## Files
 
 - `server.js` links the phone to the PC
+- `players.js` gives each connected phone a player number and color, and picks the one that moves the cursor
 - `remote-control.js` decides where the cursor goes, what buttons do, zoom and typing
 - `certificate.js` makes the certificate for the phone page
 - `windows-input.js` moves the cursor, presses buttons, types and zooms in Windows
@@ -137,6 +155,8 @@ The **motion test** shows how the phone is being held.
   `safe-hands-page.js` the menus, text and sounds
 - `public/screen/city-wings` is City Wings: `flight.js` has the flying rules, `city.js` the map and `page.js` the menu and sounds,
   `combat.js` the guns, the computer pilot and the score, and `fight-view.js` the bullets, fire and smoke
+- `public/screen/unicycle` is One Wheel: `ride.js` has the balancing rules, `course.js` the plaza, `view.js`
+  the drawing and `page.js` the menu, meters and sounds
 - `second-phone.js` lets a second phone join with the pairing link plus `-2`; it can only send tilt and
   buttons to the PC page
 - `models` has the City Wings plane as a CAD model: `city-wings-plane.sc` for SolidCraft, `city-wings-plane.step`

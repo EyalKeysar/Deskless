@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Motion remote</title>
+  <title>Deskless</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/screen.css">
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
@@ -12,8 +12,26 @@
   <canvas id="scene"></canvas>
   <canvas id="paint"></canvas>
 
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="9" y="2" width="14" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <rect x="12.5" y="6.5" width="7" height="11" rx="2" fill="currentColor"/>
+        <circle cx="16" cy="23.5" r="2.2" fill="currentColor"/>
+      </svg>
+      <span>Deskless</span>
+    </div>
+    <div class="status">
+      <span id="link-state" class="link-state">Offline</span>
+      <time id="clock"></time>
+    </div>
+  </header>
+
   <section class="view home">
-    <h1>Your phone controls this PC. Want to play?</h1>
+    <div class="home-head">
+      <p class="eyebrow">Games</p>
+      <h1>Pick up a phone and play</h1>
+    </div>
     <div class="tiles">
       <button type="button" data-go="tennis">
         <svg viewBox="0 0 160 100" aria-hidden="true">
@@ -30,8 +48,8 @@
       </button>
       <button type="button" data-go="lab">
         <svg viewBox="0 0 160 100" aria-hidden="true">
-          <rect width="160" height="100" fill="#8fd0e4"/>
-          <path d="M18 74c22-40 38 14 58-18" fill="none" stroke="#0a7396" stroke-width="5" stroke-linecap="round"/>
+          <rect width="160" height="100" fill="#2a6f8f"/>
+          <path d="M18 74c22-40 38 14 58-18" fill="none" stroke="#8fe3ff" stroke-width="5" stroke-linecap="round"/>
           <g transform="rotate(38 108 50)">
             <rect x="88" y="8" width="40" height="84" rx="8" fill="#11181c"/>
             <rect x="102" y="20" width="21" height="46" rx="5" fill="#2f8fb3"/>
@@ -73,17 +91,18 @@
     </div>
   </section>
 
-  <footer><span id="phone-state">Phone not connected</span></footer>
-
   <section id="calibrate" class="overlay" hidden>
+    <div class="target" aria-hidden="true"><i></i></div>
     <h2>Point your phone at the middle of your main screen and tap the big pad</h2>
     <p>It then moves your real mouse cursor, in every app. You can close this page and keep using it.<br>If the cursor wanders later, aim at the middle again and tap Re-center.</p>
   </section>
 
   <section id="pair" class="overlay">
+    <button type="button" id="pair-close" class="close" aria-label="Close" hidden>&#x2715;</button>
     <div class="pair-card">
       <div id="qr" role="img" aria-label="Code to open the remote on your phone"></div>
       <div>
+        <p class="eyebrow">Add a controller</p>
         <h2 id="pair-title">Scan this with your phone</h2>
         <ol>
           <li>Connect the phone to the same router as this PC.</li>
@@ -99,6 +118,9 @@
       </div>
     </div>
   </section>
+
+  <nav id="players" class="players" aria-label="Controllers"></nav>
+  <div id="ghosts" aria-hidden="true"></div>
 
   <script type="module" src="/main.js"></script>
 </body>

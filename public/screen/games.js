@@ -1,5 +1,6 @@
 import { safeHands } from './safe-hands-page.js';
 import { createCityWings } from './city-wings/page.js';
+import { createUnicycle } from './unicycle/page.js';
 import { createSkipping } from './skipping.js';
 import { createFullTray } from './full-tray-game.js';
 import { createLiveWire } from './live-wire-page.js';
@@ -46,6 +47,7 @@ import { createLiveWire } from './live-wire-page.js';
 export const GAMES = [
   safeHands,
   createCityWings,
+  createUnicycle,
   createSkipping,
   createFullTray,
   createLiveWire,

@@ -15,6 +15,7 @@ import { makeCertificate, stillGood } from './certificate.js';
 import { RemoteControl } from './remote-control.js';
 import { SECOND, fromGuest, guestState, seatOf } from './second-phone.js';
 import { windowsInput } from './windows-input.js';
+import { Players } from './players.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SCREEN_PORT = Number(process.env.SCREEN_PORT) || 7780;
@@ -112,23 +113,51 @@ const phoneServer = https.createServer({ key: identity.key, cert: identity.cert 
 });
 
 const screens = new Set();
-let phone = null;      // only one remote at a time; a newer one takes over
-let sid = null;        // changes whenever the phone page is reloaded
-let guest = null;      // a second phone, for a game for two: it only plays
-let guestGame = null;  // what its pad says
+const players = new Players({ spread: readData('settings.json').spread });
+let main = null;       // the player moving the real cursor
+let guestGame = null;  // what the second player's pad says in a game for two, or null
 
 const send = (ws, msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
 const toScreens = (msg) => { for (const s of screens) send(s, msg); };
 const parse = (data) => { try { return JSON.parse(data); } catch { return null; } };
 const control = new RemoteControl(windowsInput, {
-  spread: readData('settings.json').spread,
+  spread: players.spread,
   onState() {
     toScreens(control.state);
-    send(phone, control.state);
+    if (main) send(main.ws, { ...control.state, n: main.n, color: main.color, main: true });
   },
 });
 process.on('exit', () => control.letGo()); // never leave a mouse button stuck down
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(0));
+
+// The first player after the main one is "player 2" in a game for two.
+const second = () => players.all.find((p) => p !== main) ?? null;
+const inGameForTwo = (player) => guestGame !== null && player === second();
+
+// An extra controller points at the console page, so most of its state is fixed.
+// In a game for two the second player gets that game's pad instead.
+function sendGuestState(player) {
+  const { aim } = player;
+  const who = { n: player.n, color: player.color, main: false };
+  if (inGameForTwo(player)) { send(player.ws, { ...guestState(guestGame), ...who }); return; }
+  send(player.ws, { t: 'state', ref: aim.ref, paused: false, playing: false, slow: false, spread: aim.spread, zoom: 1, ...who });
+}
+
+const sendPlayers = () => toScreens({ t: 'players', players: players.summary() });
+
+// The lowest player number connected gets the real cursor.
+function pickMain() {
+  const next = players.main;
+  if (next !== main) {
+    main = next;
+    if (main) control.useAim(main.aim); else control.letGo();
+    toScreens({ t: 'phone', on: !!main });
+  }
+  toScreens({ t: 'phone2', on: !!second() });
+  for (const player of players.all) if (player !== main) sendGuestState(player);
+  control.onState();
+  sendPlayers();
+}
 
 const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const sameToken = (t) => crypto.timingSafeEqual(digest(t), digest(identity.token));
@@ -144,96 +173,140 @@ screenWss.on('connection', (ws) => {
   screens.add(ws);
   send(ws, { t: 'info', links });
   send(ws, control.state);
-  send(ws, { t: 'phone', on: !!phone });
-  send(ws, { t: 'phone2', on: !!guest });
+  send(ws, { t: 'phone', on: !!main });
+  send(ws, { t: 'phone2', on: !!second() });
+  send(ws, { t: 'players', players: players.summary() });
   ws.on('message', (data) => {
     const msg = parse(data);
     if (msg?.t === 'playing') control.setPlaying(!!msg.on, msg.game);
-    if (msg?.t === 'fx') send(msg.p === 2 ? guest : phone, { t: 'fx', buzz: msg.buzz, sound: msg.sound });
-    if (msg?.t === 'guest') { guestGame = msg.game ?? null; send(guest, guestState(guestGame)); }
+    if (msg?.t === 'fx') send((msg.p === 2 ? second() : main)?.ws, { t: 'fx', buzz: msg.buzz, sound: msg.sound });
+    if (msg?.t === 'guest') {
+      guestGame = msg.game ?? null;
+      const player = second();
+      if (player) sendGuestState(player);
+    }
   });
   ws.on('error', () => {});
   ws.on('close', () => { screens.delete(ws); if (!screens.size) control.setPlaying(false); });
 });
 
 const validQuaternion = (q) => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && Math.abs(Math.hypot(...q) - 1) < 0.01;
+const validId = (s) => typeof s === 'string' && s.length > 0 && s.length <= 64;
+
+function hello(ws, msg) {
+  // The second player's own code still works: any phone just takes the next free seat.
+  if (!seatOf(msg.token, sameToken)) { ws.close(4001, 'bad token'); return; }
+  const player = players.join(validId(msg.device) ? msg.device : String(msg.sid));
+  if (!player) { ws.close(4003, 'full'); return; }
+  clearTimeout(ws.helloTimer);
+  const previous = player.ws;
+  player.ws = ws;
+  ws.player = player;
+  previous?.close(4002, 'replaced'); // the same phone, opened again
+  // A reloaded page has its own idea of "forward", so it must be centered again.
+  if (player.sid !== msg.sid) {
+    player.sid = msg.sid;
+    if (player === main) control.newPhone();
+    else Object.assign(player.aim, { q: null, ref: null });
+  } else if (player === main) control.letGo();
+  console.log(`Phone connected as player ${player.n}`);
+  pickMain();
+}
+
+// Extra controllers point at the console page and press its buttons. The
+// second one is also player 2 in games for two.
+function guestMessage(player, msg) {
+  if (player === second()) {
+    const out = fromGuest(msg);
+    if (out) toScreens(out);
+    if (guestGame !== null) return; // its tilt and pad belong to the game now
+  }
+  const { aim } = player;
+  if (msg.t === 'm' && validQuaternion(msg.q) && Number.isFinite(msg.s)) {
+    const screen = windowsInput.mainScreen();
+    aim.aspect = screen.w / screen.h;
+    aim.update(msg.q, msg.s);
+    if (aim.centered) toScreens({ t: 'cursor', n: player.n, x: +aim.x.toFixed(4), y: +aim.y.toFixed(4), down: player.down });
+  }
+  if (msg.t !== 'b') return;
+  const recenter = msg.k === 'center' || (msg.k === 'a' && msg.d && !aim.centered);
+  if (recenter && msg.d && aim.center()) { sendGuestState(player); sendPlayers(); return; }
+  if (msg.k === 'a' && !!msg.d !== player.down && aim.centered) {
+    player.down = !!msg.d;
+    toScreens({ t: 'cursor', n: player.n, x: +aim.x.toFixed(4), y: +aim.y.toFixed(4), down: player.down });
+  }
+  if (msg.d && (msg.k === 'plus' || msg.k === 'minus')) {
+    aim.spread = Math.min(34, Math.max(8, aim.spread + (msg.k === 'plus' ? -2 : 2)));
+    sendGuestState(player);
+  }
+}
+
+function mainMessage(msg) {
+  if (msg.t === 'm' && validQuaternion(msg.q) && Number.isFinite(msg.s)) {
+    control.onMotion(msg.q, msg.s);
+    toScreens(msg);
+  }
+  if (msg.t === 'touch') control.onTouch(!!msg.on, !!msg.firm);
+  if (msg.t === 'zoom' && Number.isFinite(msg.by)) control.onZoom(msg.by);
+  if (msg.t === 'scroll' && Number.isFinite(msg.by)) control.onScroll(msg.by, !!msg.on);
+  // Typed text goes to Windows only: never to the PC page, the log or the disk.
+  if (msg.t === 'text' && Number.isInteger(msg.del) && typeof msg.add === 'string') control.onText(msg.del, msg.add);
+  if (msg.t === 'b') {
+    const { spread } = control.aim;
+    const centered = control.aim.centered;
+    control.onButton(msg.k, !!msg.d);
+    if (control.aim.spread !== spread) {
+      players.spread = control.aim.spread;
+      writeData('settings.json', { spread: control.aim.spread });
+    }
+    if (control.aim.centered !== centered) sendPlayers();
+    toScreens(msg);
+  }
+}
 
 const phoneWss = new WebSocketServer({ server: phoneServer, maxPayload: 16384 });
 phoneWss.on('connection', (ws) => {
-  const helloTimer = setTimeout(() => ws.close(4001, 'no hello'), 5000);
-  ws.alive = true;
-  ws.on('pong', () => { ws.alive = true; });
+  ws.helloTimer = setTimeout(() => ws.close(4001, 'no hello'), 5000);
+  ws.pongAt = performance.now();
+  ws.on('pong', () => {
+    ws.pongAt = performance.now();
+    const player = ws.player;
+    if (player?.ws !== ws || !ws.pingAt) return;
+    const rtt = ws.pongAt - ws.pingAt;
+    player.ping = Math.round(player.ping === null ? rtt : player.ping * 0.6 + rtt * 0.4); // a little smoothing, so the number is readable
+  });
   ws.on('message', (data) => {
     const msg = parse(data);
     if (!msg) return;
-    if (ws === guest) {
-      const out = fromGuest(msg);
-      if (out) toScreens(out);
-      return;
-    }
-    if (ws !== phone) {
-      if (msg.t !== 'hello') return;
-      const seat = seatOf(msg.token, sameToken);
-      if (!seat) { ws.close(4001, 'bad token'); return; }
-      clearTimeout(helloTimer);
-      if (seat === 2) {
-        const previous = guest;
-        guest = ws;
-        previous?.close(4002, 'replaced');
-        send(ws, guestState(guestGame));
-        toScreens({ t: 'phone2', on: true });
-        console.log('Second phone connected');
-        return;
-      }
-      const previous = phone;
-      phone = ws;
-      previous?.close(4002, 'replaced');
-      if (sid !== msg.sid) { sid = msg.sid; control.newPhone(); } else { control.letGo(); control.onState(); }
-      toScreens({ t: 'phone', on: true });
-      console.log('Phone connected');
-      return;
-    }
-    if (msg.t === 'm' && validQuaternion(msg.q) && Number.isFinite(msg.s)) {
-      control.onMotion(msg.q, msg.s);
-      toScreens(msg);
-    }
-    if (msg.t === 'touch') control.onTouch(!!msg.on, !!msg.firm);
-    if (msg.t === 'zoom' && Number.isFinite(msg.by)) control.onZoom(msg.by);
-    if (msg.t === 'scroll' && Number.isFinite(msg.by)) control.onScroll(msg.by, !!msg.on);
-    // Typed text goes to Windows only: never to the PC page, the log or the disk.
-    if (msg.t === 'text' && Number.isInteger(msg.del) && typeof msg.add === 'string') control.onText(msg.del, msg.add);
-    if (msg.t === 'b') {
-      const { spread } = control.aim;
-      control.onButton(msg.k, !!msg.d);
-      if (control.aim.spread !== spread) writeData('settings.json', { spread: control.aim.spread });
-      toScreens(msg);
-    }
+    const player = ws.player;
+    if (player?.ws !== ws) { if (!player && msg.t === 'hello') hello(ws, msg); return; }
+    if (player === main) mainMessage(msg); else guestMessage(player, msg);
   });
   ws.on('error', () => {});
   ws.on('close', (code) => {
-    clearTimeout(helloTimer);
-    if (ws === guest) {
-      guest = null;
-      toScreens({ t: 'phone2', on: false });
-      console.log('Second phone disconnected');
-      return;
-    }
-    if (ws !== phone) return;
-    phone = null;
-    control.letGo();
-    toScreens({ t: 'phone', on: false });
-    console.log(`Phone disconnected (code ${code}${ws.timedOut ? ', missed ping' : ''})`);
+    clearTimeout(ws.helloTimer);
+    const player = ws.player;
+    if (player?.ws !== ws) return;
+    players.leave(player);
+    console.log(`Player ${player.n} disconnected (code ${code}${ws.timedOut ? ', missed ping' : ''})`);
+    if (player === main) control.letGo(); // pickMain() then drops it and tells the PC page the phone is gone
+    pickMain();
   });
 });
 
-// Notices a phone that dropped off Wi-Fi without saying goodbye.
+// Measures each phone's round trip once a second, and notices a phone that
+// dropped off Wi-Fi without saying goodbye.
+const GIVE_UP = 6000;
 setInterval(() => {
+  const now = performance.now();
   for (const ws of phoneWss.clients) {
-    if (!ws.alive) { ws.timedOut = true; ws.terminate(); continue; }
-    ws.alive = false;
+    if (now - ws.pongAt > GIVE_UP) { ws.timedOut = true; ws.terminate(); continue; }
+    ws.pingAt = now;
     ws.ping();
   }
-}, 2500).unref();
+  for (const player of players.all) if (player.ping !== null) send(player.ws, { t: 'latency', ms: player.ping });
+  if (players.slots.size) sendPlayers();
+}, 1000).unref();
 
 function listen(server, port, host) {
   return new Promise((resolve) => {

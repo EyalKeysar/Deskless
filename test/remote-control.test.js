@@ -375,3 +375,44 @@ test('the Slow button turns off by hand, and does nothing while paused', () => {
   press('slow');
   assert.ok(!remote.state.slow);
 });
+
+test('volume and media buttons work without centering, but not while paused', () => {
+  const { log, press, ready } = setup();
+  for (const key of ['volumeup', 'mute', 'volumedown', 'previous', 'play', 'next']) press(key);
+  assert.deepEqual(log.splice(0), ['tap volumeup', 'tap mute', 'tap volumedown', 'tap previous', 'tap play', 'tap next']);
+  ready();
+  press('pause');
+  press('volumeup');
+  press('play');
+  assert.deepEqual(log, []);
+});
+
+test('another phone taking over lets go of buttons and keeps its own center', async () => {
+  const { remote, log, point, ready } = setup();
+  const { Aim } = await import('../public/shared/motion.js');
+  ready();
+  remote.onButton('a', true);
+  const other = new Aim();
+  remote.useAim(other);
+  assert.equal(remote.aim, other);
+  assert.equal(log.at(-1), 'left up');
+  assert.equal(remote.active, false, 'the new phone has not been centered yet');
+  point(0);
+  remote.onButton('a', true);
+  remote.onButton('a', false);
+  assert.equal(remote.active, true);
+});
+
+test('holding Right-click still frees the cursor for a right-drag', () => {
+  const { remote, cursor, log, point, ready } = setup();
+  ready();
+  remote.onTouch(true, true); // the thumb lands on the button, which pins the cursor
+  point(5);
+  assert.deepEqual(cursor, { x: 960, y: 540 }, 'pinned while the thumb might slide');
+  remote.onTouch(false);      // held still: the phone lets go of the cursor...
+  remote.onButton('b', true); // ...and holds the right button
+  point(8);
+  assert.ok(cursor.x > 1300, JSON.stringify(cursor));
+  remote.onButton('b', false);
+  assert.deepEqual(log, ['right down', 'right up']);
+});

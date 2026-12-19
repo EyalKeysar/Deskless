@@ -1,20 +1,36 @@
 /* Made for one thumb: what you use most is biggest and where the thumb rests.
-   Dark, because the screen stays on the whole time. */
+   Dark, because the screen stays on the whole time. Shaped like a game
+   controller, in the color of this phone's player, so it matches its cursor. */
 :root {
   color-scheme: dark;
-  --bg: #11181c;
-  --key: #26333b;
-  --key-edge: #3b4c56;
+  --player: #8ea3b0; /* set from the PC once it says which player this is */
+  --bg: #0e1418;
+  --key: #222d34;
+  --key-edge: #36464f;
   --pad: #17394a;
   --pad-edge: #2f6a85;
   --accent: #0a7ba0;
   --lit: #35b4dc;
+  --pad-ink: #b9d3de;
   --ink: #eef4f6;
   --muted: #a3b5be;
   --good: #7fd6a2;
+  --ok: #ffd27a;
   --bad: #ff9d90;
+  --depth: inset 0 -3px 0 #0006; /* the lower lip that makes a key look pressable */
   --gap: 10px;
   --bottom: clamp(82px, 13vh, 108px);
+}
+/* Everything that lights up is mixed from the player's color. Older browsers
+   keep the blue above. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root {
+    --pad: color-mix(in srgb, var(--player) 16%, #121a1f);
+    --pad-edge: color-mix(in srgb, var(--player) 50%, #121a1f);
+    --accent: color-mix(in srgb, var(--player) 62%, #0b1114);
+    --lit: var(--player);
+    --pad-ink: color-mix(in srgb, var(--player) 30%, #e8eef1);
+  }
 }
 
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -29,7 +45,10 @@ html, body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-body { background: var(--bg); color: var(--ink); font: 500 16px/1.35 system-ui, sans-serif; }
+body {
+  color: var(--ink); font: 500 16px/1.35 system-ui, sans-serif;
+  background: radial-gradient(120% 60% at 50% 0%, #1b252c, var(--bg) 70%) var(--bg);
+}
 
 main {
   height: 100%;
@@ -42,17 +61,28 @@ main {
 button {
   font: inherit; font-weight: 600; color: inherit;
   padding: 0 6px; border: 0; border-radius: 18px;
-  background: var(--key); box-shadow: inset 0 0 0 1px var(--key-edge);
+  background: linear-gradient(#ffffff0a, #0000) var(--key); box-shadow: inset 0 0 0 1px var(--key-edge), var(--depth);
   touch-action: none;
 }
-button.down, button:not([data-key], #pad, #center-btn):active { background: var(--accent); box-shadow: inset 0 0 0 2px var(--lit); }
+button.down, button:not([data-key], #pad, #center-btn):active { background: var(--accent); box-shadow: inset 0 0 0 2px var(--lit); transform: translateY(1px); }
 
 /* Start */
 #start { justify-content: center; align-items: center; gap: 24px; text-align: center; }
 #start h1 { font-size: 30px; letter-spacing: -0.01em; }
 #start p { max-width: 30ch; color: var(--muted); }
 #start #start-error { color: var(--bad); }
-#start-btn { width: 100%; max-width: 320px; height: 130px; border-radius: 30px; background: var(--accent); font-size: 28px; }
+#start-btn {
+  width: 100%; max-width: 320px; height: 130px; border-radius: 30px; font-size: 28px; letter-spacing: 0.04em;
+  background: linear-gradient(#ffffff1f, #0000) var(--accent); box-shadow: inset 0 0 0 2px var(--lit), inset 0 -5px 0 #0005, 0 10px 40px -12px var(--lit);
+}
+
+/* The four player colors, like the face buttons of a controller */
+.logo { display: grid; grid-template: repeat(3, 16px) / repeat(3, 16px); gap: 4px; margin-bottom: -6px; }
+.logo i { border-radius: 50%; box-shadow: inset 0 -2px 0 #0004; }
+.logo i:nth-child(1) { grid-area: 1 / 2; background: #ffc531; }
+.logo i:nth-child(2) { grid-area: 2 / 1; background: #4f9dff; }
+.logo i:nth-child(3) { grid-area: 2 / 3; background: #ff5a5f; }
+.logo i:nth-child(4) { grid-area: 3 / 2; background: #3ddc84; }
 
 body:not(.iphone) .iphone-only { display: none; }
 
@@ -64,38 +94,65 @@ body:not(.iphone) .iphone-only { display: none; }
 #trust #retry-btn { flex: none; height: 64px; background: var(--accent); font-size: 20px; }
 #trust .small { font-size: 14px; }
 
-/* Remote */
-#status { min-height: 1.35em; text-align: center; font-size: 15px; color: var(--muted); }
+/* Remote. The top bar: player, status and ping. */
+.top { flex: none; display: flex; align-items: center; gap: 8px; min-height: 30px; }
+#status { flex: 1; min-width: 0; text-align: center; font-size: 15px; line-height: 1.25; color: var(--muted); }
 #status.good { color: var(--good); }
 #status.bad { color: var(--bad); }
+
+#player {
+  flex: none; min-width: 42px; height: 28px; padding: 0 8px; border-radius: 14px;
+  display: grid; place-items: center;
+  background: var(--player); color: #0b1114; font-size: 15px; font-weight: 800; letter-spacing: 0.04em;
+  box-shadow: inset 0 -2px 0 #0003, 0 0 14px -2px var(--player);
+}
+#ping {
+  flex: none; display: flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#ping::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+#ping.good::before { background: var(--good); }
+#ping.ok::before { background: var(--ok); }
+#ping.bad { color: var(--bad); }
+#ping.bad::before { background: var(--bad); }
 
 .rare { display: flex; gap: 8px; }
 .rare button { flex: 1; min-width: 0; height: 50px; border-radius: 14px; padding: 0 2px; font-size: 14px; line-height: 1.15; color: var(--muted); }
 
-.pad-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; margin-right: -8px; }
-#slow-btn { flex: none; width: 46px; height: min(120px, 100%); padding: 0; border-radius: 16px; font-size: 13px; color: var(--muted); }
-#slow-btn small { display: block; font-size: 12px; font-weight: 500; }
-#slow-btn[aria-pressed=true] { background: var(--accent); box-shadow: inset 0 0 0 2px var(--lit); color: var(--ink); }
-#slow-btn:disabled { opacity: 0.35; }
+.pad-row { flex: 1; min-height: 0; display: flex; gap: 8px; margin-right: -8px; }
 .left-hand .pad-row { flex-direction: row-reverse; margin: 0 0 0 -8px; }
 
+/* The narrow column next to the pad: volume, Slow, music and video */
+.side-keys { flex: none; width: 46px; display: flex; flex-direction: column; gap: 14px; }
+.side-keys > div { display: flex; flex-direction: column; gap: 6px; }
+.side-keys button { flex: none; height: 50px; padding: 0; border-radius: 16px; color: var(--muted); display: grid; place-items: center; align-content: center; }
+.side-keys button.down { color: var(--ink); }
+.side-keys svg { width: 24px; height: 24px; fill: currentColor; }
+.side-keys .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.side-keys #volume { flex: 1; height: auto; min-height: 0; align-content: space-between; padding: 12px 0; }
+.side-keys #volume.down { background: var(--accent); box-shadow: inset 0 0 0 2px var(--lit); }
+.side-keys #slow-btn { height: 64px; font-size: 13px; line-height: 1.3; }
+#slow-btn small { font-size: 12px; font-weight: 500; }
+.side-keys #slow-btn[aria-pressed=true] { background: var(--accent); box-shadow: inset 0 0 0 2px var(--lit); color: var(--ink); }
+#slow-btn:disabled { opacity: 0.35; }
+
 #pad {
-  flex: 1; align-self: stretch; min-width: 0; padding: 16px; border-radius: 30px;
+  flex: 1; min-width: 0; padding: 16px; border-radius: 30px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: var(--pad); box-shadow: inset 0 0 0 2px var(--pad-edge);
+  background: radial-gradient(90% 60% at 50% 40%, #ffffff0d, #0000) var(--pad);
+  box-shadow: inset 0 0 0 2px var(--pad-edge), inset 0 -5px 0 #0004;
 }
-#pad.touched { background: #1d4d64; box-shadow: inset 0 0 0 3px var(--lit); }
-#pad.dragging { background: var(--accent); }
+#pad.down { background: var(--accent); box-shadow: inset 0 0 0 3px var(--lit), 0 0 28px -8px var(--lit); }
 #pad strong { font-size: 28px; font-weight: 650; line-height: 1.15; text-wrap: balance; }
-#pad span { font-size: 14px; font-weight: 500; line-height: 1.6; color: #b9d3de; white-space: pre-line; }
+#pad span { font-size: 14px; font-weight: 500; line-height: 1.6; color: var(--pad-ink); text-wrap: balance; }
 
 .bottom { display: flex; gap: var(--gap); height: var(--bottom); }
 .bottom button { flex: 1; border-radius: 24px; font-size: 17px; }
-.bottom .center { flex: 1.7; background: var(--accent); box-shadow: none; font-size: 21px; }
-.bottom .center.down { background: var(--lit); color: #06222e; }
+.bottom .center { flex: 1.7; background: linear-gradient(#ffffff17, #0000) var(--accent); box-shadow: inset 0 -4px 0 #0005; font-size: 21px; }
+.bottom .center.down { background: var(--lit); color: #0b1114; box-shadow: none; transform: translateY(1px); }
 
 .bottom small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.bottom .center small { font-size: 13px; color: #cfe6ef; }
+.bottom .center small { font-size: 13px; color: #ffffffc4; }
 .bottom button.down small { color: inherit; }
 
 /* Hints above the two bottom buttons, each on the side you slide to. */
@@ -133,12 +190,12 @@ body:not(.left-hand) #right-hints [data-way=left] {
 .choices > * { flex: 1; text-align: center; }
 #settings .choices [data-key] { font-size: 32px; }
 .choices output { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.choices [aria-pressed=true] { background: #1d4d64; box-shadow: inset 0 0 0 3px var(--lit); }
+.choices [aria-pressed=true] { background: var(--pad); box-shadow: inset 0 0 0 3px var(--lit); }
 #settings #done-btn { height: var(--bottom); border-radius: 24px; background: var(--accent); box-shadow: none; font-size: 21px; }
 
 /* While swinging, a tight grip must not press anything. */
-.leave { display: none; height: 84px; border-radius: 24px; }
-.swing :is(.rare, .keys, .bottom, #slow-btn) { display: none; }
+.leave { display: none; height: 84px; border-radius: 24px; background-image: none; }
+.swing :is(.rare, .keys, .bottom, .side-keys) { display: none; }
 .swing .pad-row { margin: 0; }
 .swing .leave { display: block; }
 .leave.holding { animation: hold 0.6s linear forwards; }
@@ -152,9 +209,25 @@ body:not(.left-hand) #right-hints [data-way=left] {
 .keys { display: none; gap: 8px; }
 .keys button { flex: 1; height: 44px; border-radius: 14px; }
 .typing #remote { height: calc(100% - var(--keyboard, 0px)); padding-bottom: 10px; gap: 8px; }
-.typing .rare, .typing #pad-help { display: none; }
+.typing :is(.rare, #pad-help, .side-keys > div) { display: none; }
 .typing .keys { display: flex; }
 /* The bottom row stays tall here: sliding down from it hides the keyboard. */
 .typing { --bottom: 92px; }
 .typing .bottom .center { font-size: 18px; line-height: 1.2; }
 .typing .hints p { height: 60px; }
+
+/* An extra player: its cursor lives only on the PC's console page, so the
+   remote becomes a plain controller, a big A button and Re-center. */
+.guest :is(.rare [data-key], .side-keys, #right-btn, .leave) { display: none; }
+.guest .pad-row { margin: 0; }
+.guest .bottom .center { flex: 1; }
+.guest:not(.swing) #pad { gap: 22px; }
+.guest:not(.swing) #pad strong {
+  width: min(46vw, 190px); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: min(22vw, 92px); font-weight: 800; line-height: 1; color: #0b1114;
+  background: radial-gradient(circle at 50% 35%, #ffffff40, #0000 60%) var(--player);
+  box-shadow: inset 0 -8px 0 #0003, 0 8px 0 color-mix(in srgb, var(--player) 45%, #000), 0 0 40px -10px var(--player);
+}
+.guest:not(.swing) #pad.down strong { transform: translateY(6px); box-shadow: inset 0 -3px 0 #0003, 0 2px 0 color-mix(in srgb, var(--player) 45%, #000), 0 0 50px -6px var(--player); }
+.guest:not(.swing) #pad.down { background: var(--pad); box-shadow: inset 0 0 0 3px var(--lit); }

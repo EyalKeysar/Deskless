@@ -4,6 +4,7 @@ import { GAMES } from './games.js';
 import { Tennis } from './tennis.js';
 import { createLabView } from './lab-view.js';
 import { createTennisView } from './tennis-view.js';
+import { createPlayers } from './players.js';
 import { play, unlockSound } from '/shared/sound.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -20,6 +21,7 @@ let phoneOn = false;
 let phone2On = false;
 let link = null;     // the pairing link shown, with the one for a second player
 let wasOn = false;    // a phone has been connected since this page opened
+let pairWanted = false; // the code is open to add another controller
 let ws = null;
 let bestSwing = 0;
 let readings = 0;
@@ -29,8 +31,13 @@ let readings = 0;
 function connect() {
   ws = new WebSocket(`ws://${location.host}/`);
   ws.onmessage = (e) => onMessage(JSON.parse(e.data));
-  ws.onopen = sendPlaying;
+  ws.onopen = () => {
+    setOnline(true);
+    sendPlaying();
+  };
   ws.onclose = () => {
+    setOnline(false);
+    players.set([]);
     setPhone(false);
     $('#pair-title').textContent = 'The remote program stopped. Start it again.';
     setTimeout(connect, 1000);
@@ -41,21 +48,38 @@ const send = (msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stri
 const fx = (buzz, sound) => send({ t: 'fx', buzz, sound });
 const playing = () => games.get(view)?.playing() ?? (view === 'tennis' && ['wait', 'incoming', 'outgoing'].includes(game.state));
 const sendPlaying = () => {
+  // While a round is on, the game owns the whole screen: the console's bars step aside.
+  document.body.classList.toggle('in-round', playing());
   send({ t: 'playing', on: playing(), game: games.get(view)?.phone });
   send({ t: 'guest', game: games.get(view)?.phone2 ?? null });
 };
+
+function setOnline(on) {
+  $('#link-state').textContent = on ? 'Online' : 'Offline';
+  $('#link-state').classList.toggle('on', on);
+}
 
 function setPhone(on) {
   phoneOn = on;
   wasOn ||= on;
   held.clear();
-  $('#pair').hidden = on;
-  $('#pair-title').textContent = wasOn ? 'Phone disconnected. Scan to reconnect.' : 'Scan this with your phone';
+  if (!on) pairWanted = false;
   refreshOverlays();
 }
 
+// Once a phone is connected the code hides, but it can be opened again to add another one.
+function showPair(on) {
+  pairWanted = on;
+  refreshOverlays();
+  if (on) $('#pair-close').focus({ preventScroll: true });
+}
+
 function refreshOverlays() {
-  $('#calibrate').hidden = !phoneOn || aim.centered;
+  const pairing = !phoneOn || pairWanted;
+  $('#pair').hidden = !pairing;
+  $('#pair-close').hidden = !phoneOn;
+  $('#pair-title').textContent = phoneOn ? 'Scan with another phone to join' : wasOn ? 'Phone disconnected. Scan to reconnect.' : 'Scan this with your phone';
+  $('#calibrate').hidden = !phoneOn || aim.centered || pairing;
 }
 
 function showLink(links, chosen) {
@@ -94,6 +118,12 @@ function onMessage(msg) {
     refreshOverlays();
   } else if (msg.t === 'phone') {
     setPhone(msg.on);
+  } else if (msg.t === 'players') {
+    const before = players.count;
+    players.set(msg.players);
+    if (players.count > before && pairWanted) showPair(false); // the new controller is in
+  } else if (msg.t === 'cursor') {
+    players.cursor(msg);
   } else if (msg.t === 'm') {
     readings++;
     aim.update(msg.q, msg.s);
@@ -146,8 +176,22 @@ function go(next) {
 
 for (const btn of document.querySelectorAll('[data-go]')) btn.addEventListener('click', () => go(btn.dataset.go));
 $('#clear-paint').addEventListener('click', () => paint.clearRect(0, 0, innerWidth, innerHeight));
+$('#pair-close').addEventListener('click', () => showPair(false));
 document.addEventListener('click', () => { unlockSound(); play('select'); });
 document.addEventListener('keydown', unlockSound);
+
+// Like a console menu: arrow keys move between the game tiles, Escape closes the code.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && pairWanted) { showPair(false); return; }
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step || view !== 'home' || !$('#pair').hidden) return;
+  const tiles = [...document.querySelectorAll('.tiles button')];
+  const at = tiles.indexOf(document.activeElement);
+  tiles[at < 0 ? 0 : (at + step + tiles.length) % tiles.length].focus();
+  e.preventDefault();
+});
+
+const players = createPlayers({ bar: $('#players'), layer: $('#ghosts'), onAdd: () => showPair(true) });
 
 // The phone buzzes softly when the cursor lands on a button.
 document.addEventListener('pointerover', (e) => {
@@ -247,7 +291,7 @@ for (const create of GAMES) {
   const added = create({ renderer, aim, fx, play, go, update: sendPlaying, ready: () => phoneOn && aim.centered, second });
   games.set(added.id, added);
   added.el.classList.add('view');
-  $('footer').before(added.el);
+  $('#calibrate').before(added.el); // with the other views, under the overlays
   for (const btn of added.el.querySelectorAll('[data-go]')) btn.addEventListener('click', () => go(btn.dataset.go));
   if (added.css) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: added.css }));
 
@@ -278,9 +322,15 @@ renderer.setAnimationLoop((now) => {
   }
 });
 
+function showClock() {
+  $('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+showClock();
+
 setInterval(() => {
-  $('#phone-state').textContent = !phoneOn ? 'Phone not connected' : readings ? `Phone connected, ${readings} readings per second` : 'Phone connected, but no motion data';
+  players.readings(phoneOn ? readings : 0);
   readings = 0;
+  showClock();
 }, 1000);
 
 connect();
